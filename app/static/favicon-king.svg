@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="logitoscar">
+  <defs>
+    <!-- the site's near-black plate with the vignette its photos carry -->
+    <radialGradient id="vig" cx="50%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- warm paper white, the same ink the site uses, never pure neutral -->
+    <linearGradient id="paper" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dedbd4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" fill="#000000"/>
+  <rect width="64" height="64" fill="url(#vig)"/>
+
+  <!-- a chess king, drawn as filled silhouettes. The shape stays blocky on purpose
+       so the crown and cross still read at 16px. -->
+  <g fill="url(#paper)">
+    <!-- cross on top -->
+    <rect x="30.2" y="5" width="3.6" height="11" rx="0.8"/>
+    <rect x="26.6" y="8" width="10.8" height="3.6" rx="0.8"/>
+
+    <!-- crown: a wide band with three points -->
+    <path d="M21.4 19.2
+             l4.6 4.4
+             6 -6.4
+             6 6.4
+             4.6 -4.4
+             l-1.8 9.4
+             h-20.6z"/>
+
+    <!-- head below the crown -->
+    <rect x="24.2" y="29.2" width="15.6" height="4.6" rx="0.8"/>
+
+    <!-- neck, narrowing -->
+    <path d="M27 33.8 h10 l1.1 4.6 h-12.2z"/>
+
+    <!-- body, flaring out -->
+    <path d="M25.9 38.4 h12.2
+             c3.1 3.2 5.1 6.6 6 10.6
+             h-24.2
+             c0.9 -4 2.9 -7.4 6 -10.6z"/>
+
+    <!-- base, two bars -->
+    <rect x="17.4" y="49.2" width="29.2" height="4" rx="0.8"/>
+    <rect x="14.6" y="54.2" width="34.8" height="4.8" rx="1"/>
+  </g>
+</svg>

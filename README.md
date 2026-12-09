@@ -267,4 +267,5 @@ key. Each script writes the same output when run again.
 
 Code is MIT, see `LICENSE`. The Kaggle dataset keeps its own license. Hero photograph by
 Markus Spiske via the Unsplash License. Animated ASCII art by
-[ASCII Magic](https://www.ascii-magic.com/).
+[ASCII Magic](https://www.ascii-magic.com/). The favicon is drawn in the repo
+(`app/static/favicon-king.svg`), a chess king for picking one piece out of a set.
