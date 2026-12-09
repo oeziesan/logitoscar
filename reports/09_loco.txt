@@ -1,0 +1,33 @@
+# Leave-one-ceremony-out (LOCO) - evaluasi out-of-sample jujur
+
+Tiap ceremony diuji pakai model yang TIDAK pernah melihat filmnya.
+Agregat resmi: 97 ceremony (cer terakhir dipisah, winner belum resmi).
+
+## Metrik (out-of-sample)
+  top-1 accuracy      : 44.3%  (acak: 17.4%)
+  top-3 hit rate      : 83.5%
+  MRR                 : 0.651
+  mean rank pemenang  : 2.23
+  mean prob pemenang  : 0.358
+  log loss            : 1.404
+
+## Baseline
+  budget terbesar     : 26.8%
+  vote_count terbesar : 35.1%
+
+## Per dekade (out-of-sample)
+  dekade  n  top1%  top3%  MRR   mean_rank
+  1920s    3  100.0  100.0  1.000  1.00
+  1930s    9   55.6  100.0  0.778  1.44
+  1940s   10   40.0   90.0  0.658  1.90
+  1950s   10   50.0   80.0  0.700  1.90
+  1960s   10   40.0   80.0  0.650  2.00
+  1970s   10   30.0   90.0  0.592  2.10
+  1980s   10   60.0  100.0  0.767  1.60
+  1990s   10   50.0   90.0  0.692  1.90
+  2000s   10   40.0   80.0  0.608  2.40
+  2010s   10   10.0   50.0  0.322  4.20
+  2020s    5   60.0   60.0  0.649  4.00
+
+## Ceremony 98 (winner belum resmi, di luar agregat)
+  ditandai: One Battle after Another | rank=1 prob=0.2876

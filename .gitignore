@@ -1,0 +1,58 @@
+# ============================================================
+# logitoscar - .gitignore
+# DI-COMMIT: kode, coef.csv, data turunan kecil (label/meta/train),
+#            reports evaluasi, index.html + 1 foto. App langsung jalan
+#            setelah clone, tanpa training ulang.
+# TIDAK:     data mentah Kaggle, kredensial, cache, file OS/editor.
+# ============================================================
+
+# --- kredensial (WAJIB jangan pernah di-commit) ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+credentials.json
+
+# --- data mentah Kaggle (unduh sendiri; lisensi milik Kaggle) ---
+data/raw/
+*.zip
+
+# --- cache Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+
+# --- R ---
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+*.Rproj
+
+# --- OS & editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- arsip / scratch ---
+scratch/
+tmp/
+*.log

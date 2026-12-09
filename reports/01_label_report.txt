@@ -1,0 +1,23 @@
+# Laporan validasi tahap 1 - label Best Picture
+total baris raw            : 11240
+baris BEST PICTURE         : 621
+film kosong dibuang        : 0
+baris dipakai              : 621
+jumlah ceremony            : 98
+total winner               : 98
+grup dengan winner != 1    : 0
+
+SEMUA GRUP PUNYA TEPAT SATU WINNER - prasyarat conditional logit terpenuhi.
+
+distribusi film per dekade:
+  1920s: 13
+  1930s: 87
+  1940s: 70
+  1950s: 50
+  1960s: 50
+  1970s: 50
+  1980s: 50
+  1990s: 50
+  2000s: 55
+  2010s: 88
+  2020s: 58

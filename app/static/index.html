@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en" data-type="service" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>logitoscar: who wins Best Picture</title>
+<meta name="description" content="A conditional logit model that ranks every Best Picture nominee against the others in the same ceremony. Trained on past ceremonies, tested on ones it never saw.">
+<meta name="site-kind" content="other">
+<meta name="page-type" content="service">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Libre+Franklin:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* strict monochrome on solid black */
+  --bg:#000000; --surface:#0c0c0c; --ink:#f5f5f5; --muted:#8e8e8e; --line:rgba(255,255,255,.14);
+  --font-display:"Source Serif 4", Georgia, serif;
+  --font-text:"Libre Franklin", system-ui, sans-serif;
+  --font-mono:"DM Mono", ui-monospace, Menlo, monospace;
+  --glass: rgba(22,22,22,.42);
+  --glass-line: rgba(255,255,255,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:var(--ink);font-family:var(--font-text);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+/* film grain */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{width:min(100% - 48px, 1120px);margin:0 auto}
+
+/* ---------- floating liquid-glass island nav ---------- */
+header.nav{position:fixed;top:0;left:0;right:0;z-index:50;padding:16px 0;pointer-events:none}
+.nav-isl{pointer-events:auto;width:min(100% - 32px, 1080px);margin:0 auto;height:60px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 24px;
+  border-radius:999px;background:var(--glass);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid var(--glass-line);
+  box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.09);
+  position:relative;overflow:hidden}
+.nav-isl::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(105deg, transparent 32%, rgba(255,255,255,.09) 46%, rgba(255,255,255,.02) 56%, transparent 68%);
+  transform:translateX(-40%);animation:glassSweep 10s ease-in-out infinite}
+@keyframes glassSweep{0%,100%{transform:translateX(-40%)}50%{transform:translateX(40%)}}
+.nav-isl .logo{font-family:var(--font-display);font-size:22px;color:#fff;text-decoration:none;letter-spacing:-.01em}
+.nav-isl .links{display:flex;gap:30px;align-items:center}
+.nav-isl .links a{color:#b9b9b9;font-size:14px;font-weight:500;text-decoration:none;transition:color .2s}
+.nav-isl .links a:hover{color:#fff}
+.nav-isl .cta{font-size:13px;font-weight:600;text-decoration:none;color:#000;background:#fff;
+  padding:11px 20px;border-radius:999px;transition:opacity .2s}
+.nav-isl .cta:hover{opacity:.85}
+@media(max-width:720px){.nav-isl .links{display:none}.nav-isl{height:56px;padding:0 8px 0 18px}}
+
+/* ---------- hero: image behind, text over it ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;
+  padding-top:clamp(120px,18vh,180px);padding-bottom:clamp(56px,9vh,110px);overflow:hidden}
+@media(max-height:620px){.hero{min-height:auto}}
+.hero-bg{position:absolute;inset:0;z-index:0}
+.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:50% 36%;
+  filter:grayscale(1) contrast(1.03) brightness(.7)}
+.hero-bg::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,.12) 32%, rgba(0,0,0,.55) 76%, #000 100%)}
+.hero-inner{position:relative;z-index:2}
+.hero-inner .kicker{font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  color:#e8e8e8;display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap;
+  width:fit-content;padding:7px 14px;border-radius:999px;
+  background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.12)}
+.hero-inner .kicker::after{content:"";flex:0 0 64px;width:64px;height:1px;background:rgba(255,255,255,.4)}
+@media(max-width:560px){.hero-inner .kicker{font-size:10.5px;letter-spacing:.16em}.hero-inner .kicker::after{display:none}}
+.hero-inner h1{font-family:var(--font-display);font-weight:400;font-size:clamp(2.6rem,7vw,5.6rem);
+  line-height:1.02;letter-spacing:-.024em;max-width:16ch;color:#fff;text-shadow:0 2px 30px rgba(0,0,0,.5)}
+.hero-inner .lead{margin-top:26px;max-width:44ch;color:#e2e2e2;font-size:1.05rem;line-height:1.7;
+  text-shadow:0 1px 16px rgba(0,0,0,.6)}
+.hero-inner .btn-row{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 24px;
+  border-radius:999px;font-family:var(--font-text);font-size:14px;font-weight:600;text-decoration:none;
+  cursor:pointer;border:0;transition:transform .12s,opacity .2s,background .2s}
+.btn.primary{background:#fff;color:#000}
+.btn.primary:hover{opacity:.88}
+.btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.btn.ghost:hover{background:rgba(255,255,255,.16)}
+.btn:active{transform:translateY(1px)}
+
+/* ---------- sections ---------- */
+.section{padding:clamp(80px,10vh,140px) 0;scroll-margin-top:96px}
+.section-head h2{font-family:var(--font-display);font-weight:400;font-size:clamp(1.9rem,3.4vw,2.9rem);
+  letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+.section-head p{margin-top:14px;color:var(--muted);font-size:1rem;max-width:52ch;line-height:1.65}
+.ledger{margin-top:44px;border-top:1px solid var(--line)}
+.ledger__row{display:grid;grid-template-columns:2.4rem 1fr auto;grid-template-rows:auto auto;
+  column-gap:20px;row-gap:0;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.ledger__rank{grid-row:1 / 3;align-self:center;font-family:var(--font-mono);color:var(--muted);font-size:13px}
+.ledger__name{grid-column:2 / 3;grid-row:1;font-family:var(--font-display);font-size:1.2rem;line-height:1.35}
+.ledger__prob{grid-column:3 / 4;grid-row:1 / 3;align-self:center;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.ledger__row.is-winner .ledger__name{color:#fff;font-weight:600}
+.ledger__row.is-winner .ledger__name::after{content:" · flagged";font-family:var(--font-mono);font-weight:400;
+  font-size:.66em;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ledger__bar{grid-column:2 / 4;grid-row:2;height:2px;background:rgba(255,255,255,.1);margin-top:8px;margin-bottom:2px;position:relative;overflow:hidden}
+.ledger__bar i{position:absolute;inset:0 auto 0 0;background:#fff;height:2px;width:0;
+  transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){.ledger__bar i{transition:none}}
+/* verdict for top-1 hit/miss, plus the predict status line */
+.verdict{margin-top:16px;font-family:var(--font-mono);font-size:13px;letter-spacing:.02em;min-height:1.2em}
+.verdict .hit{color:#ffffff}
+.verdict .miss{color:#8e8e8e}
+.verdict .pill{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:2px 10px;margin-right:8px}
+.predict-status{display:block;font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin-top:14px;min-height:1.2em}
+#predict .field-group{margin-bottom:0}
+.ledger__raw{grid-column:2 / 4;margin-top:8px;font-family:var(--font-mono);font-size:11.5px;color:#6f6f6f;line-height:1.5}
+.ledger__row.is-loading .ledger__name{color:#666}
+.ledger-note{margin-top:18px;color:var(--muted);font-size:13.5px;max-width:50ch;line-height:1.7;font-family:var(--font-mono)}
+.field-group{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:40px}
+.field-group label{font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+select.cer{background:#0c0c0c;border:1px solid rgba(255,255,255,.2);color:#fff;height:46px;padding:0 16px;
+  border-radius:10px;font-family:var(--font-mono);font-size:13px;min-width:320px}
+textarea.cinema{width:100%;min-height:11.5rem;background:#0a0a0a;border:1px solid rgba(255,255,255,.16);
+  color:#fff;font-family:var(--font-mono);font-size:13.5px;line-height:1.9;padding:16px;border-radius:12px;resize:vertical}
+textarea.cinema:focus{outline:2px solid #fff;outline-offset:1px}
+.btns-note{display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap}
+
+/* ---------- metrics: text left, ascii right ---------- */
+.metrics{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(32px,5vw,72px);align-items:center}
+.metrics .copy .tag{font-family:var(--font-mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.metrics .copy h2{font-family:var(--font-display);font-weight:400;font-size:clamp(2rem,4.4vw,3.4rem);
+  line-height:1.04;letter-spacing:-.02em;margin-top:20px;max-width:12ch}
+.metrics .copy p{margin-top:22px;color:#c9c9c9;max-width:40ch;line-height:1.7}
+.metrics .copy .link{margin-top:26px;display:inline-flex;gap:8px;align-items:center;color:#fff;text-decoration:underline;
+  text-underline-offset:4px;font-size:15px}
+.metrics .raw{display:flex;gap:36px;margin-top:44px;padding-top:22px;border-top:1px solid var(--line);flex-wrap:wrap}
+.metrics .raw .m .v{font-family:var(--font-display);font-size:clamp(1.8rem,3vw,2.4rem);line-height:1}
+.metrics .raw .m .v small{font-size:.5em;color:var(--muted);margin-left:2px}
+.metrics .raw .m .c{margin-top:8px;color:var(--muted);font-size:12.5px;font-family:var(--font-mono)}
+.ascii-stage{position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+  border-radius:20px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%, #161616 0%, #0a0a0a 55%, #050505 100%);
+  border:1px solid rgba(255,255,255,.1)}
+.ascii-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(0,0,0,.55) 100%)}
+.ascii-stage ascii-art{position:relative;z-index:1;font-size:clamp(6px,1vw,10px);line-height:1;
+  font-family:var(--font-mono) !important}
+@media(max-width:880px){.metrics{grid-template-columns:1fr}.ascii-stage{aspect-ratio:4/3;max-width:520px;margin:0 auto;width:100%}}
+
+footer{border-top:1px solid rgba(255,255,255,.12);padding:44px 0}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);
+  font-family:var(--font-mono);font-size:12px}
+@media(prefers-reduced-motion:reduce){.nav-isl::before{animation:none}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-isl">
+    <a class="logo" href="#top">logitoscar</a>
+    <nav class="links" aria-label="Main">
+      <a href="#replay">Replay</a><a href="#predict">Predict</a><a href="#metrics">Metrics</a>
+    </nav>
+    <a class="cta" href="#predict">Predict</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO: image behind, text over it -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero-bg"><img src="/static/img/cinema_odeon.jpg" alt="The ODEON cinema in Bamberg, a black and white film photograph" fetchpriority="high"></div>
+    <div class="wrap hero-inner">
+      <p class="kicker">Conditional logit · 98 ceremonies</p>
+      <h1 id="hero-h">Who takes the statue home</h1>
+      <p class="lead">The model weighs every Best Picture nominee against the others on the same ballot. It looks at budget, runtime, and how many people showed up for the film, and it was tested on ceremonies it had never seen.</p>
+      <div class="btn-row">
+        <a class="btn primary" href="#replay">Replay a ceremony</a>
+        <a class="btn ghost" href="#predict">Rank the next ballot</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="replay" aria-labelledby="replay-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="replay-h">Replay an old ceremony</h2><p>Pick a year and see how the model ranked its nominees.</p></div>
+      <div class="field-group">
+        <label for="cer">Ceremony</label>
+        <select id="cer" class="cer"><option value="82">82 — loading…</option></select>
+        <button id="replay-btn" class="btn primary" type="button">Replay</button>
+      </div>
+      <p id="replay-verdict" class="verdict" aria-live="polite"></p>
+      <div class="ledger" id="replay-ledger" role="table" aria-label="Win probability per film"></div>
+      <p class="ledger-note">The model gets these wrong sometimes. When it misses, the actual winner still shows up in the table, just further down.</p>
+    </div>
+  </section>
+
+  <section class="section" id="predict" aria-labelledby="predict-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="predict-h">Rank a ballot the model has not scored</h2><p>Pick the newest nominee list. The model ranks them without using the winner.</p></div>
+      <div class="field-group">
+        <label for="predict-cer">Ballot</label>
+        <select id="predict-cer" class="cer"><option value="98">loading…</option></select>
+        <button id="predict-btn" class="btn primary" type="button">Rank the nominees</button>
+      </div>
+      <p id="predict-status" class="predict-status" aria-live="polite"></p>
+      <div class="ledger" id="predict-ledger" role="table" aria-label="Prediction results"></div>
+    </div>
+  </section>
+
+  <!-- METRICS: text left, ascii tesseract right -->
+  <section class="section" id="metrics" aria-labelledby="metrics-h">
+    <div class="wrap">
+      <div class="metrics">
+        <div class="copy">
+          <p class="tag">Evaluation / LOCO</p>
+          <h2 id="metrics-h">Tested on films it never got to see.</h2>
+          <p>Each ceremony is scored by a version of the model trained without that ceremony's films in it. That is the number below, not the higher score it gets when it has already seen the answer.</p>
+          <a class="link" href="#method-detail">How the testing works</a>
+          <div class="raw">
+            <div class="m"><div class="v" id="m-top1">—</div><div class="c">Top-1 · LOCO</div></div>
+            <div class="m"><div class="v" id="m-top3">—</div><div class="c">Top-3 hit</div></div>
+            <div class="m"><div class="v" id="m-r2">—</div><div class="c">McFadden R²</div></div>
+          </div>
+        </div>
+        <div class="ascii-stage">
+          <ascii-art piece="tesseract" mono></ascii-art>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="method-detail" aria-labelledby="method-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="method-h">What it looks at, and where it fails</h2><p>The inputs behind the ranking, and the years it gets wrong.</p></div>
+      <p style="max-width:60ch;color:#c9c9c9;font-size:1.05rem;line-height:1.75;margin-top:18px">Each ceremony is a choice among its nominees, and the model ranks them by probability. I score it on ranking, not plain accuracy: top-1, top-3, mean reciprocal rank, and log loss. It beats the obvious shortcut of picking the most-voted film, 44.3 percent against 35.1 percent, though the margin is small and it does worse on the 2010s than on earlier decades.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 logitoscar · conditional logit</span>
+    <span>Photo by Markus Spiske, Unsplash · ASCII by ASCII Magic</span>
+  </div>
+</footer>
+
+<script type="module" src="https://www.ascii-magic.com/ascii/ascii.js"></script>
+<script>
+/* ---------- fluid typing engine ---------- */
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // wrap a text node so a caret can sit at its end while it types
+  function prep(el) {
+    if (el.dataset.typed) return el._typer;
+    const full = el.textContent;
+    el.textContent = '';
+    el.dataset.full = full;
+    el.dataset.typed = '1';
+    el.classList.add('typing-active');
+    el._typer = { full, i: 0, timer: null, running: false };
+    return el._typer;
+  }
+
+  const rnd = (min, max) => min + Math.random() * (max - min);
+
+  function type(el, { start = 0, speed = [28, 45], onDone } = {}) {
+    const t = prep(el);
+    clearTimeout(t.timer);
+    t.running = true;
+    t.i = 0;
+    el.textContent = '';
+    el.classList.add('typing-active');
+
+    const step = () => {
+      if (!t.running) return;
+      t.i++;
+      el.textContent = t.full.slice(0, t.i);
+      if (t.i >= t.full.length) {
+        el.classList.remove('typing-active'); // caret off when the line is whole
+        t.running = false;
+        onDone && onDone();
+        return;
+      }
+      // slightly longer pause after punctuation, like a human typist
+      const ch = t.full[t.i - 1];
+      const extra = /[.,;:—–]/.test(ch) ? rnd(120, 220) : 0;
+      t.timer = setTimeout(step, rnd(speed[0], speed[1]) + extra);
+    };
+    setTimeout(step, start);
+  }
+
+  function reset(el) {
+    const t = el._typer;
+    if (!t) return;
+    clearTimeout(t.timer);
+    t.running = false;
+    el.textContent = '';
+    el.classList.remove('typing-active');
+  }
+
+  // hero headline stands still; only section headings type
+  const kicker = document.querySelector('.hero-inner .kicker');
+  const h1 = document.querySelector('.hero-inner h1');
+  const lead = document.querySelector('.hero-inner .lead');
+  const heroBtns = document.querySelector('.hero-inner .btn-row');
+  heroBtns && heroBtns.classList.add('in');
+
+  // section h2s: type when they enter, reset when they leave so they replay
+  const h2s = [...document.querySelectorAll('main .section h2')];
+
+  if (reduced) {
+    [...document.querySelectorAll('[data-typed]')].forEach(el => el.textContent = el.dataset.full);
+  } else {
+    // section headings are the only typed lines
+    h2s.forEach(el => { prep(el); el.textContent = ''; });
+
+    // section headings type on entry, reset on exit (replay next time)
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        const el = e.target;
+        if (e.isIntersecting) {
+          if (!el._typer.running && !el.textContent) type(el, { speed: [26, 44] });
+        } else if (e.intersectionRatio === 0) {
+          reset(el);
+        }
+      });
+    }, { threshold: [0, 0.35] });
+    h2s.forEach(el => io.observe(el));
+
+    // ledger bars grow and the figures roll up when a block enters the screen
+    const numIO = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        const root = e.target;
+        root.querySelectorAll('.ledger__bar i').forEach((bar, k) => {
+          const target = bar.dataset.w || '0%';
+          setTimeout(() => { bar.style.width = target; }, 120 + k * 90);
+        });
+        root.querySelectorAll('.ledger__prob').forEach((p, k) => countUp(p, 120 + k * 90));
+        numIO.unobserve(root);
+      });
+    }, { threshold: 0.25 });
+    document.querySelectorAll('.ledger').forEach(l => numIO.observe(l));
+
+    function countUp(el, delay) {
+      const raw = el.dataset.full || el.textContent;
+      el.dataset.full = raw;
+      const m = raw.match(/([\d.]+)/);
+      if (!m) return;
+      const target = parseFloat(m[1]);
+      const dec = (m[1].split('.')[1] || '').length;
+      const suffix = raw.slice(m[0].length);
+      const dur = 900;
+      setTimeout(() => {
+        const t0 = performance.now();
+        const run = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * eased).toFixed(dec) + suffix;
+          if (p < 1) requestAnimationFrame(run);
+          else el.textContent = raw;
+        };
+        requestAnimationFrame(run);
+      }, delay);
+    }
+  }
+})();
+</script>
+<style>
+/* caret: a blinking grey bar at the end of a line being typed */
+.typing-active:not(:empty)::after{
+  content:"";
+  display:inline-block;
+  width:2px; height:1em;
+  margin-left:3px;
+  vertical-align:-0.12em;
+  background:#8e8e8e;
+  animation:caret 1s steps(1) infinite;
+}
+@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+/* the hero buttons and body reveal after the title finishes */
+.hero-inner .btn-row{opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease}
+.hero-inner .btn-row.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  .typing-active::after{display:none}
+  .hero-inner .btn-row{opacity:1;transform:none}
+}
+</style>
+
+<script>
+/* ============================================================
+   APP LOGIC - sambung ke API backend (FastAPI, app/main.py)
+   Klik "Putar ulang" -> GET /api/replay/{cer}
+   Klik "Ambil data & hitung" -> POST /api/predict
+   Metrics figures -> GET /api/metrics (never hardcoded)
+   ============================================================ */
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // baris tabel satu film; meter memakai lebar probabilitas
+  function rowHtml(f, idx, extra = '') {
+    const pct = (f.prob * 100).toFixed(1);
+    const rank = String(idx).padStart(2, '0');
+    const win = f.winner ? ' is-winner' : '';
+    const em = f.year ? ` <em>${f.year}</em>` : '';
+    return `<div class="ledger__row${win}">
+      <span class="ledger__rank">${rank}</span>
+      <span class="ledger__name">${esc(f.film)}${em}</span>
+      <span class="ledger__prob">${pct}%</span>
+      <span class="ledger__bar"><i style="width:${pct}%" data-w="${pct}%"></i></span>
+      ${extra}
+    </div>`;
+  }
+
+  // animate bars after rows are inserted
+  function growBars(root) {
+    root.querySelectorAll('.ledger__bar i').forEach((bar, k) => {
+      const w = bar.dataset.w; bar.style.width = '0';
+      setTimeout(() => { bar.style.width = w; }, 80 + k * 70);
+    });
+  }
+
+  // ---------------------------------------------------- ceremonies dropdown
+  async function loadCeremonies() {
+    const sel = $('#cer');
+    try {
+      const list = await (await fetch('/api/ceremonies')).json();
+      sel.innerHTML = list.map(c => {
+        return `<option value="${c.ceremony}">Ceremony ${c.ceremony} — ${c.year} · ${c.n_nominee} nominees</option>`;
+      }).join('');
+      sel.value = '82';
+    } catch (e) {
+      sel.innerHTML = '<option value="82">82 — could not load data</option>';
+    }
+  }
+
+  // ---------------------------------------------------- replay
+  async function doReplay() {
+    const cer = $('#cer').value;
+    const box = $('#replay-ledger');
+    const verdict = $('#replay-verdict');
+    box.innerHTML = '<div class="ledger__row is-loading"><span class="ledger__rank">··</span><span class="ledger__name">scoring…</span></div>';
+    verdict.textContent = '';
+    try {
+      const r = await fetch('/api/replay/' + cer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      box.innerHTML = d.films.map((f, i) => rowHtml(f, i + 1)).join('');
+      growBars(box);
+      if (d.future) {
+        verdict.innerHTML = '<span class="pill">Note</span> This ceremony has not been announced yet, so its winner label is not confirmed.';
+      } else {
+        verdict.innerHTML = d.top1_correct
+          ? '<span class="hit"><span class="pill">HIT</span> The real winner landed at number one.</span>'
+          : '<span class="miss"><span class="pill">MISS</span> The real winner was not ranked first.</span>';
+      }
+    } catch (e) {
+      box.innerHTML = `<div class="ledger__row"><span class="ledger__rank">!</span><span class="ledger__name">failed: ${esc(e.message)}</span></div>`;
+    }
+  }
+
+  // ---------------------------------------------------- predict
+  async function doPredict() {
+    const cer = $('#predict-cer').value;
+    const box = $('#predict-ledger');
+    const status = $('#predict-status');
+    status.textContent = 'ranking the nominees…';
+    box.innerHTML = '<div class="ledger__row is-loading"><span class="ledger__rank">··</span><span class="ledger__name">scoring…</span></div>';
+    try {
+      const r = await fetch('/api/predict/' + cer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      box.innerHTML = d.films.map((f, i) => rowHtml(f, i + 1)).join('');
+      growBars(box);
+      status.textContent = d.future
+        ? `Ceremony ${d.ceremony} (${d.year}) nominees, ranked. No winner has been announced yet.`
+        : `Ceremony ${d.ceremony} (${d.year}) nominees, ranked.`;
+    } catch (e) {
+      box.innerHTML = '';
+      status.textContent = 'failed: ' + e.message;
+    }
+  }
+
+  // fill the ballot dropdown: offer latest ceremonies first, newest selected
+  async function loadBallots() {
+    const sel = $('#predict-cer');
+    if (!sel) return;
+    try {
+      const list = await (await fetch('/api/ceremonies')).json();
+      const recent = list.slice(-12).reverse();
+      sel.innerHTML = recent.map(c =>
+        `<option value="${c.ceremony}">Ceremony ${c.ceremony} — ${c.year}${c.future ? ' · not yet announced' : ''} · ${c.n_nominee} nominees</option>`
+      ).join('');
+      sel.value = String(recent[0].ceremony);
+    } catch (e) {
+      sel.innerHTML = '<option value="98">could not load ballots</option>';
+    }
+  }
+
+  // ---------------------------------------------------- metrics
+  async function loadMetrics() {
+    try {
+      const d = await (await fetch('/api/metrics')).json();
+      const fmt = (v, dec = 1) => (v === null || v === undefined) ? '—' : v.toFixed(dec);
+      const set = (id, val) => { const el = $(id); if (el) el.innerHTML = val; };
+      if (d.loco) {
+        set('#m-top1', `${fmt(d.loco.top1)}<small>%</small>`);
+        set('#m-top3', `${fmt(d.loco.top3)}<small>%</small>`);
+      }
+      if (d.fit) set('#m-r2', fmt(d.fit.pseudo_r2, 2));
+    } catch (e) { /* leave the placeholder dash in place */ }
+  }
+
+  // ---------------------------------------------------- wiring
+  document.addEventListener('DOMContentLoaded', () => {
+    loadCeremonies().then(doReplay);
+    loadBallots().then(doPredict);
+    loadMetrics();
+    $('#replay-btn')?.addEventListener('click', doReplay);
+    $('#predict-btn')?.addEventListener('click', doPredict);
+  });
+})();
+</script>
+</body>
+</html>

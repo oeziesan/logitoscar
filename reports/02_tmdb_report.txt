@@ -1,0 +1,19 @@
+# Laporan tahap 2 - metadata TMDB
+total film: 621
+
+coverage per dekade:
+  1920s: 13/13 (100%)
+  1930s: 87/87 (100%)
+  1940s: 69/70 (99%)
+  1950s: 50/50 (100%)
+  1960s: 50/50 (100%)
+  1970s: 50/50 (100%)
+  1980s: 50/50 (100%)
+  1990s: 49/50 (98%)
+  2000s: 55/55 (100%)
+  2010s: 88/88 (100%)
+  2020s: 58/58 (100%)
+
+perlu cek manual: 2
+  cer 15 1942 The Invaders -> skor_rendah
+  cer 68 1995 The Postman (Il Postino) -> skor_rendah

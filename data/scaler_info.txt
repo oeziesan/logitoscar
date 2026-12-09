@@ -1,0 +1,23 @@
+# Dokumentasi skala & aturan fitur (tahap 4)
+
+Baris = satu film (nomine). Grup = ceremony (strata).
+
+Mentah (sebelum z-score):
+  budget_m, revenue_m : budget/revenue TMDB dalam juta USD. Nilai 0 asli
+                        diperlakukan MISSING -> diimputasi median grup.
+  runtime             : menit.
+  vote_avg            : vote_average TMDB (skala 0-10).
+  vote_cnt_log        : log1p(vote_count) untuk meredam rentang lintas era.
+  popularity          : popularity TMDB mentah.
+  roi                 : revenue/budget (hanya bila budget>0; else median grup).
+  is_english, genre_* : indikator biner.
+  genre_count         : jumlah genre film.
+
+Skala model (dipakai training & scoring): SETIAP fitur numerik di-z-score
+DALAM GRUP (ceremony). Kolom prefix 'z_'. Kolom konstan dalam grup -> 0.
+Ini membuat perbandingan hanya antar nomine pada ceremony yang sama,
+menghilangkan tren angka absolut antar dekade (inflasi, jumlah voter).
+
+Untuk scoring film baru (ceremony belum ada): hitung z-score terhadap
+rata-rata & stdev kandidat nomine pada ceremony itu sendiri, pakai
+nilai mentah (budget_m, revenue_m, ...), bukan kolom z_ dari train.

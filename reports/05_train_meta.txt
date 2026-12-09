@@ -1,0 +1,30 @@
+=== Kondisi model ===
+n film : 621
+n strata: 98
+n fitur dipakai: 14
+concordance: 0.8107 +/- 0.0336
+likelihood ratio test p: 2.687e-16
+log-likelihood (model): -122.693
+log-likelihood (null) : -175.932
+McFadden pseudo-R2    : 0.3026
+McFadden adj. R2      : 0.223
+
+=== Koefisien (urut signifikansi) ===
+  z_vote_cnt               est=+1.5266  se=0.2959  p=2.49e-07  (+)
+  z_roi                    est=+0.4203  se=0.1122  p=0.000181  (+)
+  z_runtime                est=+0.4120  se=0.1327  p=0.0019  (+)
+  z_vote_avg               est=-0.5101  se=0.1941  p=0.00858  (-)
+  z_genre_History          est=+0.3369  se=0.1679  p=0.0448  (+)
+  z_genre_count            est=-0.2655  se=0.1926  p=0.168  (-)
+  z_genre_Comedy           est=+0.2037  se=0.1629  p=0.211  (+)
+  z_genre_Drama            est=+0.2148  se=0.1721  p=0.212  (+)
+  z_genre_Romance          est=+0.2040  se=0.1723  p=0.236  (+)
+  z_popularity             est=-0.2100  se=0.2239  p=0.348  (-)
+  z_genre_War              est=+0.1575  se=0.1795  p=0.38  (+)
+  z_genre_Adventure        est=-0.1630  se=0.2442  p=0.505  (-)
+  z_genre_Crime            est=+0.0851  se=0.1860  p=0.647  (+)
+  z_genre_Thriller         est=+0.0154  se=0.2196  p=0.944  (+)
+
+=== Pasangan fitur korelasi > 0.7 ===
+  z_vote_avg ~ z_vote_cnt: 0.71
+  z_vote_cnt ~ z_popularity: 0.84

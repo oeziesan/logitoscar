@@ -1,0 +1,8 @@
+# normalisasi line ending
+* text=auto eol=lf
+
+# jangan di-diff / statistik
+*.csv -diff
+*.jpg binary
+*.webp binary
+*.png binary
