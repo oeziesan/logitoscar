@@ -175,6 +175,52 @@ def predict_ceremony(ceremony: int):
     }
 
 
+@app.get("/api/discover/{year}")
+def discover_year(year: int):
+    """Rank every film released in the given year that passes the contender filters.
+
+    For a year the Academy has not voted on yet (2026 onward), there is no official
+    nominee list, so the app builds its own candidate field from TMDB and ranks it.
+    The filters and the count survive to the response so the page can be honest about
+    what it actually looked at.
+    """
+    import discover as disc
+    if not (1900 <= year <= 2100):
+        raise HTTPException(status_code=400, detail="year out of range")
+    try:
+        metas, dropped = disc.build_group(year, max_films=60)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"TMDB fetch failed: {exc}")
+    if len(metas) < 2:
+        raise HTTPException(
+            status_code=404,
+            detail={"message": f"not enough films for {year} passed the filters",
+                    "n_passed": len(metas), "n_dropped": len(dropped)},
+        )
+    coef = model.load_coef()
+    result = model.predict_new_group(metas, coef)
+    return {
+        "year": year,
+        "n_candidates": len(metas) + len(dropped),
+        "n_passed": len(metas),
+        "filters": disc.FILTER_TEXT,
+        "films": [
+            {
+                "film": r["film"],
+                "year": r["year"],
+                "prob": round(r["prob"], 4),
+                "rank": i,
+                "raw": {
+                    k: (round(v, 3) if isinstance(v, (int, float)) else v)
+                    for k, v in r["raw"].items()
+                    if k in ("budget", "revenue", "runtime", "vote_avg", "vote_cnt", "roi")
+                },
+            }
+            for i, r in enumerate(result, start=1)
+        ],
+    }
+
+
 @app.post("/api/predict")
 def predict(body: PredictIn):
     """Mode lanjutan: prediksi dari daftar film bebas via TMDB live.

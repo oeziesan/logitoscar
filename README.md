@@ -185,7 +185,7 @@ cp .env.example .env
 ```
 
 A free key comes from [themoviedb.org settings](https://www.themoviedb.org/settings/api).
-The replay mode and the ballot ranking do not need it.
+Replay needs no key at all. Ranking a year does, since it reads TMDB live.
 
 ### Run
 
@@ -204,8 +204,12 @@ Three parts, all on one page:
 
 1. **Replay an old ceremony.** Pick a year and see how the model ranked its nominees.
    The real winner is marked, and the page says plainly whether the model got it right.
-2. **Rank the next ballot.** Pick the newest nominee list and the model ranks it without
-   being told who won. Useful for the current, unannounced ceremony.
+2. **Rank a year before the Academy votes.** Pick a release year, say 2026, and the app
+   pulls that year's films from TMDB, keeps the ones that look like real contenders
+   (runtime, votes, reported money, no documentaries), and ranks what survives. The
+   page prints the filters and the count, and warns that these are not the actual
+   nominees. Expect some titles the Academy would never pick: the filters catch films
+   big enough to have real numbers, and a wide comedy counts as big.
 3. **Metrics.** The figures on the page are read from the report files at request time,
    so retraining the model updates them without editing the HTML.
 

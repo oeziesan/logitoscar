@@ -107,6 +107,10 @@ header.nav{position:fixed;top:0;left:0;right:0;z-index:50;padding:16px 0;pointer
 .verdict .miss{color:#8e8e8e}
 .verdict .pill{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:2px 10px;margin-right:8px}
 .predict-status{display:block;font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin-top:14px;min-height:1.2em}
+.predict-meta{margin-top:18px;padding:18px 20px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03)}
+.predict-meta__filters{font-family:var(--font-mono);font-size:12px;color:var(--muted);line-height:1.7}
+.predict-meta__filters b{color:#fff;font-weight:500}
+.predict-warn{margin-top:12px;font-size:13px;color:#d8d0b0;line-height:1.65}
 #predict .field-group{margin-bottom:0}
 .ledger__raw{grid-column:2 / 4;margin-top:8px;font-family:var(--font-mono);font-size:11.5px;color:#6f6f6f;line-height:1.5}
 .ledger__row.is-loading .ledger__name{color:#666}
@@ -190,13 +194,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 
   <section class="section" id="predict" aria-labelledby="predict-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="predict-h">Rank a ballot the model has not scored</h2><p>Pick the newest nominee list. The model ranks them without using the winner.</p></div>
+      <div class="section-head"><h2 id="predict-h">Rank a year before the Academy votes</h2><p>Pick a release year. The app pulls that year's films from TMDB, trims them to serious contenders, and ranks what is left.</p></div>
       <div class="field-group">
-        <label for="predict-cer">Ballot</label>
-        <select id="predict-cer" class="cer"><option value="98">loading…</option></select>
-        <button id="predict-btn" class="btn primary" type="button">Rank the nominees</button>
+        <label for="predict-year">Release year</label>
+        <select id="predict-year" class="cer"><option value="2026">2026</option></select>
+        <button id="predict-btn" class="btn primary" type="button">Rank the year</button>
       </div>
       <p id="predict-status" class="predict-status" aria-live="polite"></p>
+      <div id="predict-meta" class="predict-meta" hidden>
+        <p class="predict-meta__filters" id="predict-filters"></p>
+        <p class="predict-warn" id="predict-warn"></p>
+      </div>
       <div class="ledger" id="predict-ledger" role="table" aria-label="Prediction results"></div>
     </div>
   </section>
@@ -457,40 +465,49 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 
   // ---------------------------------------------------- predict
   async function doPredict() {
-    const cer = $('#predict-cer').value;
+    const year = $('#predict-year').value;
     const box = $('#predict-ledger');
     const status = $('#predict-status');
-    status.textContent = 'ranking the nominees…';
+    const meta = $('#predict-meta');
+    status.textContent = `pulling ${year} releases from TMDB, this takes a minute…`;
+    meta.hidden = true;
     box.innerHTML = '<div class="ledger__row is-loading"><span class="ledger__rank">··</span><span class="ledger__name">scoring…</span></div>';
     try {
-      const r = await fetch('/api/predict/' + cer);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const r = await fetch('/api/discover/' + year);
       const d = await r.json();
-      box.innerHTML = d.films.map((f, i) => rowHtml(f, i + 1)).join('');
+      if (!r.ok) {
+        box.innerHTML = '';
+        const msg = d.detail ? (d.detail.message || JSON.stringify(d.detail)) : 'failed';
+        status.textContent = msg;
+        return;
+      }
+      box.innerHTML = d.films.map((f, i) => {
+        const raw = f.raw
+          ? `<div class="ledger__raw">budget $${(f.raw.budget ?? 0).toLocaleString()} · revenue $${(f.raw.revenue ?? 0).toLocaleString()} · runtime ${f.raw.runtime ?? '?'} · vote ${f.raw.vote_avg ?? '?'} · ROI ${f.raw.roi ?? '?'}</div>`
+          : '';
+        return rowHtml(f, i + 1, raw);
+      }).join('');
       growBars(box);
-      status.textContent = d.future
-        ? `Ceremony ${d.ceremony} (${d.year}) nominees, ranked. No winner has been announced yet.`
-        : `Ceremony ${d.ceremony} (${d.year}) nominees, ranked.`;
+      status.textContent = `${d.n_passed} of ${d.n_candidates} films passed the filters, ranked below.`;
+      $('#predict-filters').innerHTML = '<b>Kept only:</b> ' + d.filters.join(', ') + '.';
+      $('#predict-warn').textContent =
+        'These are not the Academy nominees. The filters only catch films big enough to have real numbers, and a wide comedy or a horror sequel counts as big, so expect names the Academy would never pick. The model also rewards a high return on budget, which pushes cheap films that made a lot of money above studio prestige pictures.';
+      meta.hidden = false;
     } catch (e) {
       box.innerHTML = '';
       status.textContent = 'failed: ' + e.message;
     }
   }
 
-  // fill the ballot dropdown: offer latest ceremonies first, newest selected
-  async function loadBallots() {
-    const sel = $('#predict-cer');
+  // fill the year dropdown: this year by default, a few back for browsing
+  function loadYears() {
+    const sel = $('#predict-year');
     if (!sel) return;
-    try {
-      const list = await (await fetch('/api/ceremonies')).json();
-      const recent = list.slice(-12).reverse();
-      sel.innerHTML = recent.map(c =>
-        `<option value="${c.ceremony}">Ceremony ${c.ceremony} — ${c.year}${c.future ? ' · not yet announced' : ''} · ${c.n_nominee} nominees</option>`
-      ).join('');
-      sel.value = String(recent[0].ceremony);
-    } catch (e) {
-      sel.innerHTML = '<option value="98">could not load ballots</option>';
-    }
+    const now = new Date().getFullYear();
+    const years = [];
+    for (let y = now; y >= now - 4; y--) years.push(y);
+    sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    sel.value = String(now);
   }
 
   // ---------------------------------------------------- metrics
@@ -510,7 +527,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
   // ---------------------------------------------------- wiring
   document.addEventListener('DOMContentLoaded', () => {
     loadCeremonies().then(doReplay);
-    loadBallots().then(doPredict);
+    loadYears();
     loadMetrics();
     $('#replay-btn')?.addEventListener('click', doReplay);
     $('#predict-btn')?.addEventListener('click', doPredict);
