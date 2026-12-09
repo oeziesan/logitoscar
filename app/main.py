@@ -46,9 +46,9 @@ REPORTS = os.path.join(ROOT, "reports")
 LOCO = os.path.join(REPORTS, "09_loco.txt")
 TRAIN_META = os.path.join(REPORTS, "05_train_meta.txt")
 
-# Ceremony 98 = nominasi yang pemenangnya belum diumumkan resmi saat data dibuat.
-# Ia tetap ada di data (grup valid) tapi bukan ground truth.
-FUTURE_CER = 98
+# Ceremony 99 (nominasi 2026) belum diumumkan. Ceremony 98 (satu Battle after
+# Another) resmi per Oscar 2026, jadi sudah masuk agregat evaluasi.
+FUTURE_CER = 99
 
 
 # ---------------------------------------------------------------- halaman & status

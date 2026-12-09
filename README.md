@@ -50,8 +50,9 @@ compares position relative to the other nominees, not raw dollars.
   title was the weak spot in early drafts: short titles like *Wings* or *Cavalcade* match
   the wrong film too easily.
 
-Ceremony 98 (the 2025 nominations) has no announced winner yet. It stays in the data
-because its group is valid, but it is kept out of every evaluation.
+Ceremony 98 (the 2025 films, awarded in 2026) is confirmed: One Battle after Another
+won, and the model had it first. Ceremony 99 has no nominee list yet, so it is the only
+one the data cannot speak to.
 
 ---
 
@@ -74,24 +75,24 @@ against the rest of the field:
 The main check is leave-one-ceremony-out (LOCO). For each ceremony, the model is trained
 on every other ceremony and then scored on the one it was held out from. No film in a
 test ceremony was ever seen during training for that fold, so the number reflects
-prediction rather than memory. All 97 ceremonies with a confirmed winner are scored this
+prediction rather than memory. All 98 ceremonies with a confirmed winner are scored this
 way.
 
-### Results (LOCO, 97 ceremonies)
+### Results (LOCO, 98 ceremonies)
 
 | Metric | Value |
 |---|---|
-| Top-1 | 44.3% |
-| Top-3 | 83.5% |
-| MRR | 0.651 |
-| Mean rank | 2.23 |
-| Log loss | 1.404 |
-| Baseline: most-voted film | 35.1% |
-| Baseline: biggest budget | 26.8% |
+| Top-1 | 44.9% |
+| Top-3 | 83.7% |
+| MRR | 0.654 |
+| Mean rank | 2.21 |
+| Log loss | 1.402 |
+| Baseline: most-voted film | 34.7% |
+| Baseline: biggest budget | 26.5% |
 | McFadden pseudo-R2 | 0.30 |
 
-The model beats the obvious shortcut of picking the most-voted film, 44.3 percent against
-35.1 percent, though the gap is modest. It does far better on the 1930s through 2000s than
+The model beats the obvious shortcut of picking the most-voted film, 44.9 percent against
+34.7 percent, though the gap is modest. It does far better on the 1930s through 2000s than
 on the 2010s, where around one prediction in ten lands on top-1. That swing is a real
 limitation and it is written up in `docs/METHOD.md`, along with the in-sample figure
 (54.6 percent) that is deliberately not claimed as a result.

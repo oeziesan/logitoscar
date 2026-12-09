@@ -81,7 +81,7 @@ def cmd_replay(cer):
     except KeyError as e:
         print(e)
         return 1
-    future = int(cer) >= 98  # pemenang belum diumumkan resmi
+    future = int(cer) >= 99  # ceremony 99 belum diumumkan; 1-98 resmi
     print(f"== Replay ceremony {cer}" + ("  (nominasi belum diumumkan, label 'winner' bukan ground truth)" if future else "") + " ==")
     for i, r in enumerate(res, 1):
         if future:

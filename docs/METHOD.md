@@ -25,8 +25,9 @@ bukan peluang absolut dari seluruh film dunia.
 - Metadata diambil via `/find/{imdb_id}` lalu `/movie/{id}` - memakai IMDb id yang sudah
   ada di dataset, bukan pencarian judul, karena pencarian judul adalah titik paling rawan
   (judul pendek/ambigu, tahun rilis beda antar negara). Hasil: coverage ~100% semua dekade.
-- Ceremony 98 (nominasi 2025) belum diumumkan resmi saat dataset dibuat; ia tetap ada di
-  data (grupnya valid) tetapi **dikeluarkan dari evaluasi** karena bukan ground truth.
+- Ceremony 98 (film 2025, dianugerahkan 2026) resmi: One Battle after Another menang, dan
+  model menempatkannya di peringkat satu. Ceremony 99 belum punya daftar nomine, jadi satu-satunya
+  yang tidak bisa dijawab data.
 
 ---
 
@@ -93,7 +94,7 @@ Precision/recall/F1 tidak dipakai: tiap ceremony tepat satu pemenang, sehingga p
 ### Metode split: Leave-One-Ceremony-Out (LOCO)
 
 Untuk tiap ceremony k: model dilatih di **semua ceremony kecuali k**, lalu diuji di k.
-Tidak ada satu pun film ceremony uji yang pernah dilihat model. Semua 97 ceremony resmi
+Tidak ada satu pun film ceremony uji yang pernah dilihat model. Semua 98 ceremony resmi
 jadi uji. Ini metrik out-of-sample yang jujur, sesuai prinsip proyek: hasil tidak boleh
 sekadar hafalan.
 
@@ -101,17 +102,17 @@ Dua skema pembanding juga tersedia di `scripts/`:
 - `07_evaluate.py` - satu temporal split (train <= 2000, test > 2000).
 - `07_forward_chain.py` - rolling origin (latih masa lalu, uji jendela berikutnya, geser).
 
-### Hasil (LOCO, 97 ceremony)
+### Hasil (LOCO, 98 ceremony)
 
 | Metrik | Nilai |
 |---|---|
-| Top-1 | 44.3% |
-| Top-3 | 83.5% |
-| MRR | 0.651 |
-| Mean rank | 2.23 |
-| Log loss | 1.404 |
-| Baseline vote terbanyak | 35.1% |
-| Baseline budget terbesar | 26.8% |
+| Top-1 | 44.9% |
+| Top-3 | 83.7% |
+| MRR | 0.654 |
+| Mean rank | 2.21 |
+| Log loss | 1.402 |
+| Baseline vote terbanyak | 34.7% |
+| Baseline budget terbesar | 26.5% |
 
 Per dekade tidak stabil: kuat di 1930-2000-an (top-3 80-100%), paling lemah di dekade
 2010-an (top-1 sekitar 10%). Detail: `reports/09_loco.txt`, `reports/09_loco_detail.csv`.
@@ -124,7 +125,7 @@ Per dekade tidak stabil: kuat di 1930-2000-an (top-3 80-100%), paling lemah di d
   seluruh film dunia.
 - **Akurasi bergantung era** (distribution shift). Era 1980-2010-an (film indie, upset,
   franchise) paling sulit ditebak dari anggaran/popularitas.
-- **Menang atas baseline tapi tidak dominan** (44.3% vs 35.1%).
+- **Menang atas baseline tapi tidak dominan** (44.9% vs 34.7%).
 - **`coef.csv` dilatih dari seluruh data** untuk dipakai app. Angka akurasi yang dilaporkan
   selalu dari LOCO, bukan in-sample. Skor in-sample sengaja tidak diklaim sebagai hasil
   (bisa jadi gambaran bahwa model menghafal, bukan memprediksi).

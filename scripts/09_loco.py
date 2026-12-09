@@ -133,7 +133,8 @@ def main():
         "# Leave-one-ceremony-out (LOCO) - evaluasi out-of-sample jujur",
         "",
         f"Tiap ceremony diuji pakai model yang TIDAK pernah melihat filmnya.",
-        f"Agregat resmi: {A['n']} ceremony (cer terakhir dipisah, winner belum resmi).",
+        (f"Agregat resmi: {A['n']} ceremony." if not EXCLUDE_LAST
+         else f"Agregat resmi: {A['n']} ceremony (cer terakhir dipisah, winner belum resmi)."),
         "",
         "## Metrik (out-of-sample)",
         f"  top-1 accuracy      : {A['top1']*100:.1f}%  (acak: {A['rand']*100:.1f}%)",

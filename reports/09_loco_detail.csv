@@ -96,4 +96,4 @@ ceremony,year_film,n_nomine,winner,rank,prob_winner,mrr,logloss,top1,top3,top1_r
 95,2022,10,Everything Everywhere All at Once,7,0.0377,0.1429,3.2784,0,0,0.1,0,0,0,611
 96,2023,10,Oppenheimer,1,0.5364,1.0,0.6228,1,1,0.1,0,1,0,611
 97,2024,10,Anora,1,0.3148,1.0,1.1558,1,1,0.1,0,0,0,611
-98,2025,10,One Battle after Another,1,0.2876,1.0,1.2463,1,1,0.1,0,0,1,611
+98,2025,10,One Battle after Another,1,0.2876,1.0,1.2463,1,1,0.1,0,0,0,611
