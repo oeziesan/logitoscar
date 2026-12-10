@@ -10,8 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import cli  # noqa: E402
-
+import cli
 
 def _ask_films():
     print("\nMasukkan daftar nomine, satu judul per baris, format: Judul (Tahun)")
@@ -26,7 +25,6 @@ def _ask_films():
             continue
         specs.append(line)
     return specs
-
 
 def menu():
     cli.cmd_health()
@@ -59,13 +57,11 @@ def menu():
         else:
             print("  pilihan tidak dikenal")
 
-
 def main():
     args = sys.argv[1:]
     if args:
-        return cli.main()  # pakai cli.py apa adanya
+        return cli.main()
     return menu()
-
 
 if __name__ == "__main__":
     sys.exit(main())

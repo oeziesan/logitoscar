@@ -39,10 +39,8 @@ MIN_ORIGIN = int(os.environ.get("FC_MIN_ORIGIN", 50))
 STEP = int(os.environ.get("FC_STEP", 10))
 EXCLUDE_LAST = int(os.environ.get("FC_EXCLUDE_LAST", 1))
 
-
 def load_rows(path):
     return list(csv.DictReader(open(path, encoding="utf-8")))
-
 
 def load_coef(path):
     coef = {}
@@ -53,7 +51,6 @@ def load_coef(path):
         coef[t] = float(r["estimate"])
     return coef
 
-
 def score_group(films, coef):
     s = [sum(coef[k] * float(f[k]) for k in coef if k in f and f[k] not in ("", None))
          for f in films]
@@ -62,14 +59,12 @@ def score_group(films, coef):
     t = sum(e)
     return [x / t for x in e]
 
-
 def write_rows(path, rows):
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=rows[0].keys())
         w.writeheader()
         for r in rows:
             w.writerow(r)
-
 
 def fit_subset(rows):
     """Refit clogit lewat R pada subset rows; return koefisien atau None."""
@@ -86,7 +81,6 @@ def fit_subset(rows):
     if r.returncode == 0 and os.path.exists(cp):
         return load_coef(cp)
     return None
-
 
 def eval_window(groups, cers, coef):
     n = top1 = top3 = b_budget = b_vote = 0
@@ -113,7 +107,6 @@ def eval_window(groups, cers, coef):
     return dict(n=n, top1=100 * top1 / n, top3=100 * top3 / n,
                 mean_prob=prob_sum / n, mean_rank=rank_sum / n,
                 base_budget=100 * b_budget / n, base_vote=100 * b_vote / n)
-
 
 def main():
     rows = load_rows(TRAIN)
@@ -148,7 +141,6 @@ def main():
         print(f"origin {origin}: train={len(train_rows)} test={test_cers[0]}-{test_cers[-1]}")
         origin += STEP
 
-    # agregat tertimbang (berdasarkan n_test)
     ok = [p for p in points if p["note"] == "ok" and p["n_test"]]
     tot_n = sum(p["n_test"] for p in ok)
     def wavg(key):
@@ -158,7 +150,6 @@ def main():
                mean_prob=wavg("mean_prob"), mean_rank=wavg("mean_rank"),
                base_budget=wavg("base_budget"), base_vote=wavg("base_vote"))
 
-    # tulis tabel per titik
     with open(POINTS, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["origin", "n_train", "n_test", "top1", "top3",
                                           "mean_prob", "mean_rank", "base_budget", "base_vote", "note"])
@@ -188,7 +179,6 @@ def main():
     rep = "\n".join(lines) + "\n"
     open(REPORT, "w", encoding="utf-8").write(rep)
     print(rep)
-
 
 if __name__ == "__main__":
     main()

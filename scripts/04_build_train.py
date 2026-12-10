@@ -35,14 +35,10 @@ OUT = os.path.join(ROOT, "data", "data_train.csv")
 INFO = os.path.join(ROOT, "data", "scaler_info.txt")
 
 NUMERIC_RAW = ["budget", "revenue", "runtime", "vote_average", "vote_count", "popularity"]
-# genre biner. Animation/Documentary dibuang: terlalu jarang (<=3 film, tiap
-# grup cuma 1) -> separasi sempurna dan koefisien infinite di clogit.
 TOP_GENRES = ["Drama", "Comedy", "Romance", "Crime", "Thriller", "Action",
               "Adventure", "History", "War", "Western", "Music", "Mystery",
               "Science Fiction", "Family"]
-# genre yang muncul, tapi jarang -> digabung ke 'genre_other' bila tidak di TOP_GENRES
 EXTRA_DROP = {"Animation", "Documentary"}
-
 
 def num(x):
     try:
@@ -50,7 +46,6 @@ def num(x):
         return v if not math.isnan(v) else None
     except (TypeError, ValueError):
         return None
-
 
 def load():
     lab = {(int(r["ceremony"]), r["film"].strip()): r
@@ -61,16 +56,14 @@ def load():
     for k, l in lab.items():
         m = meta.get(k)
         if not m or m.get("tmdb_id", "") == "":
-            continue  # tidak ada metadata -> drop (seharusnya 0 karena coverage ~100%)
+            continue
         rows.append({**l, **m, "winner": int(l["winner"])})
     return rows
-
 
 def build_features(rows):
     for r in rows:
         budget = num(r["budget"]) or 0
         revenue = num(r["revenue"]) or 0
-        # 0 diperlakukan missing
         r["_budget"] = budget if budget > 0 else None
         r["_revenue"] = revenue if revenue > 0 else None
         r["_runtime"] = num(r["runtime"])
@@ -83,8 +76,6 @@ def build_features(rows):
         for g in TOP_GENRES:
             r["genre_" + g.replace(" ", "_")] = 1 if g in gen else 0
         r["genre_other"] = 1 if gen - set(TOP_GENRES) else 0
-        # ROI dihitung belakangan setelah imputasi budget/revenue
-
 
 def impute_group(rows, cols):
     """Isi None dengan median grup untuk tiap kolom."""
@@ -99,12 +90,10 @@ def impute_group(rows, cols):
                 if f[col] is None:
                     f[col] = med
 
-
 def derive_ratio(rows):
     for r in rows:
         b, rev = r["_budget"], r["_revenue"]
         r["_roi"] = (rev / b) if (b and b > 0) else None
-
 
 def zscore_in_group(rows, cols):
     """z-score tiap kolom per grup; kolom konstan dalam grup -> 0."""
@@ -119,11 +108,9 @@ def zscore_in_group(rows, cols):
             for f in films:
                 f[col + "_z"] = 0.0 if sd == 0 else (f[col] - mean) / sd
 
-
 def main():
     rows = load()
 
-    # cek prasyarat: satu winner per ceremony (konsistensi akhir)
     g = defaultdict(int)
     for r in rows:
         g[r["ceremony"]] += r["winner"]
@@ -134,7 +121,6 @@ def main():
     base = ["_budget", "_revenue", "_runtime", "_vote_avg", "_vote_cnt", "_popularity"]
     impute_group(rows, base)
     derive_ratio(rows)
-    # roi/missing: derive sebelum impute; impute roi per grup
     impute_group(rows, ["_roi"])
 
     zcols = base + ["_roi", "is_english", "genre_count"] + \
@@ -173,7 +159,6 @@ def main():
             row += [round(r["genre_other_z"], 4)]
             w.writerow(row)
 
-    # dokumentasi
     lines = [
         "# Dokumentasi skala & aturan fitur (tahap 4)",
         "",
@@ -204,7 +189,6 @@ def main():
     print(f"baris: {len(rows)} | grup: {len(g)} | kolom: {len(out_cols)}")
     print(f"output: {OUT}")
     print(f"info  : {INFO}")
-
 
 if __name__ == "__main__":
     main()

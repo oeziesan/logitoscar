@@ -11,8 +11,8 @@ Perintah:
                                        opsional: pakai IMDb id untuk match akurat
 
 Contoh:
-  python cli.py replay 82              # 2009, The Hurt Locker menang di peringkat 6
-  python cli.py replay 96              # 2023, Oppenheimer menang di peringkat 1
+  python cli.py replay 82
+  python cli.py replay 96
   python cli.py predict "Oppenheimer (2023)" "Barbie (2023)" "Poor Things (2023)"
 
 Butuh TMDB_API_KEY di .env hanya untuk perintah `predict`.
@@ -25,8 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "app"))
 sys.path.insert(0, HERE)
 
-import model  # noqa: E402
-
+import model
 
 def cmd_health():
     ok = True
@@ -55,7 +54,6 @@ def cmd_health():
     print("== status:", "SIAP" if ok else "BELUM SIAP", "==")
     return 0 if ok else 1
 
-
 def cmd_list():
     rows = model.load_train()
     g = model.groups(rows)
@@ -68,11 +66,9 @@ def cmd_list():
         print(f"  {c:>3}     {wy}   {len(films):>3}       {wtxt}")
     return 0
 
-
 def _bar(p, width=30):
     n = int(round(p * width))
     return "#" * n + "-" * (width - n)
-
 
 def cmd_replay(cer):
     coef = model.load_coef()
@@ -81,7 +77,7 @@ def cmd_replay(cer):
     except KeyError as e:
         print(e)
         return 1
-    future = int(cer) >= 99  # ceremony 99 belum diumumkan; 1-98 resmi
+    future = int(cer) >= 99
     print(f"== Replay ceremony {cer}" + ("  (nominasi belum diumumkan, label 'winner' bukan ground truth)" if future else "") + " ==")
     for i, r in enumerate(res, 1):
         if future:
@@ -91,7 +87,6 @@ def cmd_replay(cer):
         print(f"{i}. {r['prob']*100:5.1f}% {_bar(r['prob'])}  {r['film']} ({r['year_film']}){tag}")
     return 0
 
-
 def _parse_film(spec):
     """'Judul (1999)' -> (title, year, imdb_id=None)."""
     m = re.match(r"^(.*)\s*\((\d{4})\)\s*$", spec.strip())
@@ -99,13 +94,11 @@ def _parse_film(spec):
         return m.group(1).strip(), int(m.group(2)), None
     return spec.strip(), None, None
 
-
 def cmd_predict(specs):
     import tmdb
     coef = model.load_coef()
     metas = []
     for spec in specs:
-        # dukung format 'tt123:Judul (1999)'
         imdb_id = None
         if ":" in spec and spec.split(":", 1)[0].startswith("tt"):
             imdb_id, spec = spec.split(":", 1)
@@ -136,7 +129,6 @@ def cmd_predict(specs):
               f"vote_cnt_log={round(raw.get('vote_cnt') or 0,2)} roi={raw.get('roi')}")
     return 0
 
-
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help", "help"):
@@ -160,7 +152,6 @@ def main():
     print(f"perintah tak dikenal: {cmd}\n")
     print(__doc__)
     return 1
-
 
 if __name__ == "__main__":
     sys.exit(main())

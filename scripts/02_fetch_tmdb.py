@@ -29,7 +29,7 @@ RAW = os.path.join(ROOT, "data", "raw", "full_data.csv")
 OUT = os.path.join(ROOT, "data", "data_meta.csv")
 REPORT = os.path.join(ROOT, "reports", "02_tmdb_report.txt")
 API = "https://api.themoviedb.org/3"
-SLEEP = 0.26  # ~4 req/detik, aman untuk limit TMDB
+SLEEP = 0.26
 
 FIELDS = [
     "ceremony", "film", "year_film", "imdb_id", "tmdb_id", "skor_match",
@@ -37,7 +37,6 @@ FIELDS = [
     "release_date", "original_language", "genres", "genre_count",
     "production_companies", "production_countries", "flag_gagal",
 ]
-
 
 def load_key():
     key = os.environ.get("TMDB_API_KEY", "").strip()
@@ -51,7 +50,6 @@ def load_key():
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
     sys.exit("TMDB_API_KEY tidak ditemukan (isi .env atau export TMDB_API_KEY).")
 
-
 def get(path, key, **params):
     params["api_key"] = key
     url = f"{API}{path}?{urllib.parse.urlencode(params)}"
@@ -60,7 +58,7 @@ def get(path, key, **params):
             with urllib.request.urlopen(url, timeout=30) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code == 429:  # rate limited
+            if e.code == 429:
                 time.sleep(2 * (attempt + 1))
                 continue
             if e.code == 404:
@@ -69,7 +67,6 @@ def get(path, key, **params):
         except Exception:
             time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"gagal request: {url}")
-
 
 def read_best_picture():
     txt = open(RAW, encoding="utf-8").read()
@@ -82,11 +79,9 @@ def read_best_picture():
         out.append({
             "ceremony": int(r["Ceremony"]),
             "film": r["Film"].strip(),
-            # year_film: kolom Year seperti "1927/28" -> ambil tahun pertama
             "year_film": int(r["Year"].split("/")[0]),
             "imdb_id": imdb,
         })
-    # dedupe by (ceremony, film) menjaga satu baris per nomine
     seen = set()
     uniq = []
     for r in out:
@@ -97,13 +92,11 @@ def read_best_picture():
         uniq.append(r)
     return uniq
 
-
 def load_done():
     if not os.path.exists(OUT):
         return set()
     with open(OUT, encoding="utf-8") as f:
         return {(int(r["ceremony"]), r["film"]) for r in csv.DictReader(f)}
-
 
 def _cand_year(cand):
     rd = (cand.get("release_date") or "").strip()
@@ -111,7 +104,6 @@ def _cand_year(cand):
         return int(rd[:4])
     y = cand.get("year")
     return int(y) if y else 0
-
 
 def match_score(cand, want_title, want_year):
     """Heuristik skor 0..1: exact title (+0.5), tahun sama (+0.5), selisih <=1 (+0.3)."""
@@ -129,7 +121,6 @@ def match_score(cand, want_title, want_year):
         elif abs(d) <= 1:
             s += 0.3
     return round(min(s, 1.0), 2)
-
 
 def main():
     key = load_key()
@@ -197,7 +188,6 @@ def main():
             print(f"  {i}/{len(todo)} (ok={stats['ok']} gagal={stats['gagal']})")
     fout.close()
 
-    # laporan coverage per dekade
     rows = list(csv.DictReader(open(OUT, encoding="utf-8")))
     from collections import defaultdict
     dec = defaultdict(lambda: {"n": 0, "ok": 0})
@@ -220,7 +210,6 @@ def main():
     rep = "\n".join(lines) + "\n"
     open(REPORT, "w", encoding="utf-8").write(rep)
     print(rep)
-
 
 if __name__ == "__main__":
     main()

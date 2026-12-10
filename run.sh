@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Jalankan web app logitoscar di http://localhost:8000
-# Pakai: ./run.sh   (atau ./run.sh 8080 untuk port lain)
 set -e
 cd "$(dirname "$0")"
 PORT="${1:-8000}"

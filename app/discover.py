@@ -1,21 +1,3 @@
-"""Fetch candidate Best Picture films for a release year from TMDB, then rank.
-
-The idea: before the Academy announces its nominees, rank every 2026 release that
-looks like a serious contender. TMDB's discover endpoint gives the list, a set of
-honest filters trims it to films a studio would actually campaign, and the existing
-model ranks whatever survives.
-
-The filters are a judgment call, not a truth. They are printed in the UI so a reader
-can see exactly what was let in and what was left out:
-
-    release year       = the chosen year
-    runtime            >= 80 minutes
-    vote_count         >= 500           (a film people have actually rated)
-    budget and revenue  both > 0        (TMDB often has 0 for small releases)
-    genre              not documentary
-
-Nothing here looks at who won. It only sorts films that already exist.
-"""
 import json
 import os
 import time
@@ -27,12 +9,8 @@ import tmdb
 
 DISCOVER = "https://api.themoviedb.org/3/discover/movie"
 
-# TMDB genre id for Documentary; such films never win Best Picture.
 DOCUMENTARY_ID = 99
 
-# Fetched years are cached here. Pulling 60 film details takes about a minute, which is
-# long enough that a hosting proxy gives up, so the second request for the same year
-# should not hit TMDB again. One day is short enough that new releases still show up.
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cache")
 CACHE_TTL = 24 * 60 * 60
 
@@ -43,7 +21,6 @@ FILTER_TEXT = [
     "budget and revenue both reported",
     "not a documentary",
 ]
-
 
 def _get(key, **params):
     params["api_key"] = key
@@ -58,7 +35,6 @@ def _get(key, **params):
                 continue
             raise
     return {}
-
 
 def discover(year, max_films=60, key=None):
     """Return raw TMDB movie dicts for the year, filtered and sorted by vote count."""
@@ -81,7 +57,6 @@ def discover(year, max_films=60, key=None):
             break
         page += 1
 
-    # keep order by votes, drop duplicates by id
     seen, uniq = set(), []
     for m in found:
         if m["id"] in seen:
@@ -89,7 +64,6 @@ def discover(year, max_films=60, key=None):
         seen.add(m["id"])
         uniq.append(m)
     return uniq[:max_films]
-
 
 def build_group(year, max_films=60):
     """Discover the year's films, pull details, and keep the ones passing every filter.
@@ -137,13 +111,9 @@ def build_group(year, max_films=60):
     _cache_write(year, max_films, metas, dropped)
     return metas, dropped
 
-
-# ---------------------------------------------------------------- cache
-
 def _cache_path(year, max_films):
     name = f"discover_{year}_{max_films}.json"
     return os.path.join(CACHE_DIR, name)
-
 
 def _cache_read(year, max_films):
     """Return cached payload, or None when missing, stale, or unreadable."""
@@ -161,7 +131,6 @@ def _cache_read(year, max_films):
         return data
     except (OSError, ValueError):
         return None
-
 
 def _cache_write(year, max_films, metas, dropped):
     """Best effort. A read-only filesystem must not break the request."""

@@ -1,23 +1,3 @@
-"""logitoscar - web app prediksi pemenang Best Picture Oscar.
-
-Model: conditional logit. Koefisien dibaca dari coef.csv (hasil training di R),
-tidak ada model .pkl. Lihat README.md untuk alur lengkap pipeline.
-
-CARA JALAN
-----------
-    cd logitoscar
-    /usr/bin/python3 -m uvicorn app.main:app --reload --port 8000
-    buka http://localhost:8000
-
-ENDPOINT
---------
-    GET  /                     halaman utama (app/static/index.html)
-    GET  /api/health           status: coef & data ada, key TMDB ada
-    GET  /api/ceremonies       daftar ceremony (tahun, jumlah nomine, pemenang)
-    GET  /api/replay/{cer}     peluang semua nomine satu ceremony lampau
-    POST /api/predict          prediksi grup film baru via TMDB live
-    GET  /api/metrics          angka evaluasi LOCO (dibaca dari reports/)
-"""
 import os
 import re
 import sys
@@ -27,12 +7,12 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
-from fastapi import FastAPI, HTTPException          # noqa: E402
-from fastapi.responses import FileResponse          # noqa: E402
-from fastapi.staticfiles import StaticFiles         # noqa: E402
-from pydantic import BaseModel                      # noqa: E402
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-import model                                        # noqa: E402
+import model
 
 app = FastAPI(
     title="logitoscar",
@@ -46,17 +26,12 @@ REPORTS = os.path.join(ROOT, "reports")
 LOCO = os.path.join(REPORTS, "09_loco.txt")
 TRAIN_META = os.path.join(REPORTS, "05_train_meta.txt")
 
-# Ceremony 99 (nominasi 2026) belum diumumkan. Ceremony 98 (satu Battle after
-# Another) resmi per Oscar 2026, jadi sudah masuk agregat evaluasi.
 FUTURE_CER = 99
 
-
-# ---------------------------------------------------------------- halaman & status
 @app.get("/")
 def index():
     """Halaman utama."""
     return FileResponse(os.path.join(STATIC, "index.html"))
-
 
 @app.get("/api/health")
 def health():
@@ -80,8 +55,6 @@ def health():
     info["ready"] = info["coef_ok"] and info["train_ok"]
     return info
 
-
-# ---------------------------------------------------------------- replay (ceremony lampau)
 @app.get("/api/ceremonies")
 def ceremonies():
     """Daftar ceremony untuk dropdown: tahun, jumlah nomine, pemenang asli."""
@@ -100,7 +73,6 @@ def ceremonies():
         })
     return out
 
-
 @app.get("/api/replay/{ceremony}")
 def replay(ceremony: int):
     """Peluang tiap nomine pada satu ceremony lampau, urut dari tertinggi."""
@@ -115,7 +87,6 @@ def replay(ceremony: int):
     return {
         "ceremony": ceremony,
         "future": future,
-        # benar/salah top-1: apakah pemenang asli jadi peringkat 1 model
         "top1_correct": None if future else top1_hit,
         "films": [
             {
@@ -129,17 +100,13 @@ def replay(ceremony: int):
         ],
     }
 
-
-# ---------------------------------------------------------------- prediksi grup baru
 class FilmIn(BaseModel):
     title: str
     year: int | None = None
     imdb_id: str | None = None
 
-
 class PredictIn(BaseModel):
     films: list[FilmIn]
-
 
 @app.get("/api/predict/{ceremony}")
 def predict_ceremony(ceremony: int):
@@ -156,7 +123,6 @@ def predict_ceremony(ceremony: int):
 
     films = groups[ceremony]
     coef = model.load_coef()
-    # replay_group sudah melakukan skor + softmax; kita buang field winner
     ranked = model.replay_group(ceremony, coef)
     future = ceremony >= FUTURE_CER
     return {
@@ -174,7 +140,6 @@ def predict_ceremony(ceremony: int):
         ],
     }
 
-
 @app.get("/api/discover/{year}")
 def discover_year(year: int):
     """Rank every film released in the given year that passes the contender filters.
@@ -189,7 +154,7 @@ def discover_year(year: int):
         raise HTTPException(status_code=400, detail="year out of range")
     try:
         metas, dropped = disc.build_group(year, max_films=60)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=f"TMDB fetch failed: {exc}")
     if len(metas) < 2:
         raise HTTPException(
@@ -220,7 +185,6 @@ def discover_year(year: int):
         ],
     }
 
-
 @app.post("/api/predict")
 def predict(body: PredictIn):
     """Mode lanjutan: prediksi dari daftar film bebas via TMDB live.
@@ -235,7 +199,7 @@ def predict(body: PredictIn):
     for f in body.films:
         try:
             data = tmdb.resolve(f.title, f.year, imdb_id=f.imdb_id)
-        except Exception as exc:  # noqa: BLE001 - laporkan apa adanya ke user
+        except Exception as exc:
             errors.append({"title": f.title, "error": str(exc)})
             continue
         if not data:
@@ -268,12 +232,9 @@ def predict(body: PredictIn):
         "errors": errors,
     }
 
-
-# ---------------------------------------------------------------- metrik evaluasi
 def _grab(pattern: str, text: str, default=None):
     m = re.search(pattern, text)
     return float(m.group(1)) if m else default
-
 
 @app.get("/api/metrics")
 def metrics():
@@ -302,6 +263,4 @@ def metrics():
         }
     return data
 
-
-# static: gambar & aset halaman. Harus dipasang TERAKHIR supaya /api tidak tertutup.
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

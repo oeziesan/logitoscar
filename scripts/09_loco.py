@@ -26,10 +26,8 @@ REPORT = os.path.join(ROOT, "reports", "09_loco.txt")
 DETAIL = os.path.join(ROOT, "reports", "09_loco_detail.csv")
 EXCLUDE_LAST = int(os.environ.get("LOCO_EXCLUDE_LAST", 1))
 
-
 def load_rows(path):
     return list(csv.DictReader(open(path, encoding="utf-8")))
-
 
 def load_coef(path):
     coef = {}
@@ -40,20 +38,17 @@ def load_coef(path):
         coef[t] = float(r["estimate"])
     return coef
 
-
 def softmax(s):
     m = max(s)
     e = [math.exp(x - m) for x in s]
     t = sum(e)
     return [x / t for x in e]
 
-
 def write_rows(path, rows):
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=rows[0].keys())
         w.writeheader()
         w.writerows(rows)
-
 
 def fit_subset(rows):
     td = tempfile.mkdtemp()
@@ -68,7 +63,6 @@ def fit_subset(rows):
     if r.returncode == 0 and os.path.exists(cp):
         return load_coef(cp)
     return None
-
 
 def main():
     rows = load_rows(TRAIN)
@@ -169,7 +163,6 @@ def main():
         w.writerows(detail)
     print("\n" + rep)
     print(f"detail -> {DETAIL}")
-
 
 if __name__ == "__main__":
     main()

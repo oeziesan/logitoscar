@@ -20,10 +20,8 @@ REPORT = os.path.join(ROOT, "reports", "01_label_report.txt")
 
 CATEGORY = "BEST PICTURE"
 
-
 def is_true(v):
     return str(v).strip().lower() == "true"
-
 
 def main():
     if not os.path.exists(RAW):
@@ -31,9 +29,8 @@ def main():
 
     rows = list(csv.DictReader(open(RAW, encoding="utf-8")))
     bp = [r for r in rows if r["canon_category"] == CATEGORY]
-    bp = [r for r in bp if r["film"].strip()]  # buang film kosong
+    bp = [r for r in bp if r["film"].strip()]
 
-    # grup per ceremony
     groups = defaultdict(list)
     for r in bp:
         groups[int(r["ceremony"])].append(r)
@@ -45,7 +42,6 @@ def main():
         if w != 1:
             bad[c] = w
 
-    # tulis output
     with open(OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["ceremony", "film", "year_film", "winner"])
@@ -57,7 +53,6 @@ def main():
                 1 if is_true(r["winner"]) else 0,
             ])
 
-    # laporan
     lines = [
         "# Laporan validasi tahap 1 - label Best Picture",
         f"total baris raw            : {len(rows)}",
@@ -89,7 +84,6 @@ def main():
 
     if bad:
         sys.exit(1)
-
 
 if __name__ == "__main__":
     main()

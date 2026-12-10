@@ -1,4 +1,3 @@
-"""TMDB fetch untuk Mode B. Reuse logika tahap 2 (find by imdb, search by title)."""
 import json
 import os
 import time
@@ -8,7 +7,6 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.themoviedb.org/3"
 SLEEP = 0.26
-
 
 def load_key():
     key = os.environ.get("TMDB_API_KEY", "").strip()
@@ -21,7 +19,6 @@ def load_key():
             if line.startswith("TMDB_API_KEY"):
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
     raise RuntimeError("TMDB_API_KEY tidak ditemukan (.env atau env).")
-
 
 def _get(path, key, **params):
     params["api_key"] = key
@@ -41,14 +38,12 @@ def _get(path, key, **params):
             time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"gagal request: {url}")
 
-
 def find_by_imdb(imdb_id, key):
     r = _get(f"/find/{imdb_id}", key, external_source="imdb_id")
     time.sleep(SLEEP)
     if r and r.get("movie_results"):
         return r["movie_results"][0]["id"]
     return None
-
 
 def search_movie(title, year, key):
     params = {"query": title}
@@ -57,7 +52,6 @@ def search_movie(title, year, key):
     r = _get("/search/movie", key, **params)
     time.sleep(SLEEP)
     if r and r.get("results"):
-        # pilih yang tahunnya paling dekat bila ada
         best = None
         for c in r["results"][:5]:
             rd = (c.get("release_date") or "")[:4]
@@ -66,7 +60,6 @@ def search_movie(title, year, key):
                 best = (dy, c["id"])
         return best[1]
     return None
-
 
 def detail(tmdb_id, key):
     d = _get(f"/movie/{tmdb_id}", key)
@@ -90,7 +83,6 @@ def detail(tmdb_id, key):
         "genres": genres,
         "genre_count": len(genres),
     }
-
 
 def resolve(title, year=None, imdb_id=None, key=None):
     key = key or load_key()

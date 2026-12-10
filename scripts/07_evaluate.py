@@ -30,13 +30,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRAIN = os.path.join(ROOT, "data", "data_train.csv")
 COEF = os.path.join(ROOT, "coef.csv")
 REPORT = os.path.join(ROOT, "reports", "07_evaluation.txt")
-CUTOFF = 2000          # train <= 2000, test > 2000
-EXCLUDE_TEST_LAST = 1  # buang N ceremony terakhir dari test
-
+CUTOFF = 2000
+EXCLUDE_TEST_LAST = 1
 
 def load_rows(path):
     return list(csv.DictReader(open(path, encoding="utf-8")))
-
 
 def load_coef(path):
     coef = {}
@@ -47,7 +45,6 @@ def load_coef(path):
         coef[t] = float(r["estimate"])
     return coef
 
-
 def score_group(films, coef):
     s = []
     for f in films:
@@ -57,12 +54,10 @@ def score_group(films, coef):
     t = sum(e)
     return [x / t for x in e]
 
-
 def evaluate(rows, coef, label):
     groups = defaultdict(list)
     for r in rows:
         groups[int(r["ceremony"])].append(r)
-    # buang N ceremony terakhir (data masa depan)
     cer_ordered = sorted(groups)
     test_cers = cer_ordered[:-EXCLUDE_TEST_LAST] if EXCLUDE_TEST_LAST else cer_ordered
     test_cers = [c for c in test_cers if any(int(r["winner"]) == 1 for r in groups[c])]
@@ -81,7 +76,6 @@ def evaluate(rows, coef, label):
         top3 += 1 if rank <= 3 else 0
         probs_win.append(probs[win_idx])
         ranks_win.append(rank)
-        # baseline: pilih budget terbesar
         b = max(range(len(films)), key=lambda i: float(films[i]["budget_m"]))
         base_budget += 1 if b == win_idx else 0
         v = max(range(len(films)), key=lambda i: float(films[i]["vote_cnt_log"]))
@@ -103,15 +97,12 @@ def evaluate(rows, coef, label):
     }
     return res, rows_detail
 
-
 def main():
     rows = load_rows(TRAIN)
-    # split
     train = [r for r in rows if int(r["year_film"]) <= CUTOFF]
     test = [r for r in rows if int(r["year_film"]) > CUTOFF]
 
     messages = []
-    # coba refit pada subset train pakai R
     coef_path = COEF
     refit = False
     rscript = subprocess.run(["which", "Rscript"], capture_output=True, text=True)
@@ -124,7 +115,6 @@ def main():
                 w.writeheader()
                 for r in train:
                     w.writerow(r)
-            # pakai skrip R dengan override input/output
             env = dict(os.environ, LOGITOSCAR_TRAIN=tfile, LOGITOSCAR_COEF=os.path.join(tmpdir, "coef.csv"),
                        LOGITOSCAR_META=os.path.join(tmpdir, "meta.txt"))
             r = subprocess.run(["Rscript", os.path.join(ROOT, "scripts", "05_train.R")],
@@ -175,7 +165,6 @@ def main():
     rep = "\n".join(lines) + "\n"
     open(REPORT, "w", encoding="utf-8").write(rep)
     print(rep)
-
 
 if __name__ == "__main__":
     main()

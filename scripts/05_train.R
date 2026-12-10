@@ -1,19 +1,4 @@
 #!/usr/bin/env Rscript
-# Tahap 5 - Train conditional logit (fixed-effects logit, McFadden)
-# Pakai survival::clogit. Grup = strata = ceremony, tepat satu winner per grup.
-#
-# Model PARSIMONIUS: budget & revenue saling kolinear (se besar, koef ~0) dan
-# genre jarang memicu separasi/koefisien infinite. Jadi fitur dibatasi ke set
-# inti yang stabil + genre populer:
-#   runtime, vote_avg, vote_cnt(log), popularity, roi, is_english, genre_count
-#   + genre populer.
-# budget/revenue mentah tetap ada di data untuk audit, tapi tidak masuk model;
-# efeknya direpresentasikan lewat roi (revenue/budget).
-#
-# Usage: Rscript scripts/05_train.R
-# Env override (dipakai evaluator untuk refit subset):
-#   LOGITOSCAR_TRAIN, LOGITOSCAR_COEF, LOGITOSCAR_META
-# Output: coef.csv (term, estimate, se, z, p), reports/05_train_meta.txt
 
 suppressPackageStartupMessages(library(survival))
 
@@ -26,7 +11,6 @@ infile  <- env_or("LOGITOSCAR_TRAIN", file.path(root, "data", "data_train.csv"))
 outcoef <- env_or("LOGITOSCAR_COEF", file.path(root, "coef.csv"))
 outmeta <- env_or("LOGITOSCAR_META", file.path(root, "reports", "05_train_meta.txt"))
 
-# fitur model final (nama kolom z_ di data_train.csv)
 FEATS <- c("z_runtime", "z_vote_avg", "z_vote_cnt", "z_popularity", "z_roi",
            "z_is_english", "z_genre_count",
            "z_genre_Drama", "z_genre_Comedy", "z_genre_Romance", "z_genre_Crime",
@@ -35,11 +19,8 @@ FEATS <- c("z_runtime", "z_vote_avg", "z_vote_cnt", "z_popularity", "z_roi",
 
 d <- read.csv(infile, check.names = FALSE, stringsAsFactors = FALSE)
 FEATS <- FEATS[FEATS %in% names(d)]
-# buang fitur yang variansinya nol di subset (mis. refit train fold)
 FEATS <- FEATS[vapply(FEATS, function(c) stats::var(d[[c]], na.rm = TRUE) > 0, logical(1))]
 
-# buang fitur biner yang jarang bervariasi antar grup -> picu separasi/infinite beta.
-# Ambang adaptif: fitur harus bervariasi (ada 0 dan 1) di >= 30% strata.
 d$strata <- as.factor(d$ceremony)
 di_janela <- split(d, d$strata)
 keep <- vapply(FEATS, function(c) {
@@ -61,13 +42,10 @@ cat("jumlah film:", nrow(d), "| strata:", length(unique(d$strata)), "| fitur:", 
 fit <- clogit(form, data = d)
 s <- summary(fit)
 
-# Model null (tanpa fitur): conditional logit null = tiap alternatif peluang 1/n_grup
-# LL_null = sum_grup -log(n_film_dalam_grup). McFadden pseudo-R2 = 1 - LL/LL_null.
 ll_model <- as.numeric(fit$loglik[2])
 n_per_group <- table(d$strata)
 ll_null <- -sum(log(as.numeric(n_per_group)))
 pseudo_r2 <- 1 - (ll_model / ll_null)
-# Adjusted McFadden (koreksi jumlah parameter)
 k <- length(FEATS)
 pseudo_r2_adj <- 1 - ((ll_model - k) / ll_null)
 
@@ -82,7 +60,6 @@ co <- data.frame(
 )
 write.csv(co, outcoef, row.names = FALSE)
 
-# diagnostik
 meta <- c(
   "=== Kondisi model ===",
   paste("n film :", nrow(d)),
