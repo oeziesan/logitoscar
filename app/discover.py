@@ -17,6 +17,7 @@ can see exactly what was let in and what was left out:
 Nothing here looks at who won. It only sorts films that already exist.
 """
 import json
+import os
 import time
 import urllib.error
 import urllib.parse
@@ -28,6 +29,12 @@ DISCOVER = "https://api.themoviedb.org/3/discover/movie"
 
 # TMDB genre id for Documentary; such films never win Best Picture.
 DOCUMENTARY_ID = 99
+
+# Fetched years are cached here. Pulling 60 film details takes about a minute, which is
+# long enough that a hosting proxy gives up, so the second request for the same year
+# should not hit TMDB again. One day is short enough that new releases still show up.
+CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cache")
+CACHE_TTL = 24 * 60 * 60
 
 FILTER_TEXT = [
     "released in the chosen year",
@@ -87,8 +94,19 @@ def discover(year, max_films=60, key=None):
 def build_group(year, max_films=60):
     """Discover the year's films, pull details, and keep the ones passing every filter.
 
+    Results are cached on disk per year. Pulling 60 film details from TMDB takes about a
+    minute, which is long enough that a hosting proxy or an impatient user gives up. A
+    second request for the same year reads the cache instead. The cache is dropped with
+    the container on some hosts, and that is fine: it is only a speed aid.
+
     Returns (metas, dropped_reasons) where metas are ready for model.predict_new_group.
     """
+    cached = _cache_read(year, max_films)
+    if cached is not None:
+        metas = cached["metas"]
+        dropped = cached["dropped"]
+        return metas, dropped
+
     key = tmdb.load_key()
     candidates = discover(year, max_films=max_films, key=key)
 
@@ -116,4 +134,40 @@ def build_group(year, max_films=60):
             continue
         metas.append(d)
 
+    _cache_write(year, max_films, metas, dropped)
     return metas, dropped
+
+
+# ---------------------------------------------------------------- cache
+
+def _cache_path(year, max_films):
+    name = f"discover_{year}_{max_films}.json"
+    return os.path.join(CACHE_DIR, name)
+
+
+def _cache_read(year, max_films):
+    """Return cached payload, or None when missing, stale, or unreadable."""
+    path = _cache_path(year, max_films)
+    if not os.path.exists(path):
+        return None
+    age = time.time() - os.path.getmtime(path)
+    if age > CACHE_TTL:
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if not data.get("metas"):
+            return None
+        return data
+    except (OSError, ValueError):
+        return None
+
+
+def _cache_write(year, max_films, metas, dropped):
+    """Best effort. A read-only filesystem must not break the request."""
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(_cache_path(year, max_films), "w", encoding="utf-8") as f:
+            json.dump({"metas": metas, "dropped": dropped, "saved_at": time.time()}, f)
+    except OSError:
+        pass

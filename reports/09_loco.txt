@@ -1,7 +1,7 @@
 # Leave-one-ceremony-out (LOCO) - evaluasi out-of-sample jujur
 
 Tiap ceremony diuji pakai model yang TIDAK pernah melihat filmnya.
-Agregat resmi: 98 ceremony (semua pemenang sudah diumumkan).
+Agregat resmi: 98 ceremony.
 
 ## Metrik (out-of-sample)
   top-1 accuracy      : 44.9%  (acak: 17.3%)
