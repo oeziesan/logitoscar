@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Leave-one-ceremony-out (LOCO) - evaluasi TANPA menghapal.
-
-Untuk tiap ceremony k: model dilatih di SEMUA ceremony KECUALI k, lalu diuji
-di ceremony k. Tidak ada satu pun film ceremony test yang dilihat model saat
-latih. Ini metrik out-of-sample yang jujur untuk seluruh 1-98.
-
-Untuk tiap fold: refit via R (scripts/05_train.R) pada subset, lalu skor.
-Hasil per ceremony + agregat + per dekade, plus baseline dalam grup.
-
-Ceremony 98 (winner belum resmi) dilaporkan terpisah, tidak masuk agregat.
-Env:
-  LOCO_EXCLUDE_LAST=1 (default) buang N ceremony terakhir dari agregat resmi
-Output: reports/09_loco.txt, reports/09_loco_detail.csv
-"""
 import csv
 import math
 import os

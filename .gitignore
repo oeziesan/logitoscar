@@ -1,12 +1,11 @@
 # ============================================================
 # logitoscar - .gitignore
 # DI-COMMIT: kode, coef.csv, data turunan kecil (label/meta/train),
-#            reports evaluasi, index.html + 1 foto. App langsung jalan
-#            setelah clone, tanpa training ulang.
-# TIDAK:     data mentah Kaggle, kredensial, cache, file OS/editor.
+#            index.html + 1 foto. App langsung jalan setelah clone.
+# TIDAK:     data mentah Kaggle, reports, kredensial, cache, editor.
 # ============================================================
 
-# --- kredensial (WAJIB jangan pernah di-commit) ---
+# --- kredensial ---
 .env
 .env.*
 !.env.example
@@ -44,9 +43,7 @@ renv/library/
 .DS_Store
 Thumbs.db
 desktop.ini
-.vscode/*
-!.vscode/launch.json
-!.vscode/settings.json
+.vscode/
 .idea/
 *.swp
 *.swo

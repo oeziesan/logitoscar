@@ -1,28 +1,4 @@
 #!/usr/bin/env python3
-"""Tahap 7 (varian) - Evaluasi FORWARD CHAINING / rolling origin.
-
-Beda dengan temporal split tunggal (scripts/07_evaluate.py):
-  - garis potong digeser maju berkali-kali.
-  - di tiap titik origin O: model dilatih di SEMUA ceremony <= O, lalu diuji
-    pada jendela ceremony O+1 .. O+STEP (block di depan, belum pernah dilihat).
-  - tiap titik di-refit lewat R (scripts/05_train.R) sehingga koefisien
-    mencerminkan data yang tersedia saat itu. Tidak ada masa depan di train.
-
-Kenapa lebih jujur daripada satu temporal split: setiap prediksi hanya memakai
-data masa lalu, persis kondisi nyata. Lebih banyak titik uji -> angka lebih stabil.
-
-Metrik: top-1, top-3, mean prob/rank pemenang, dibanding baseline budget &
-vote_count dalam grup yang sama. Semua ceremony prediksi digabung lalu dihitung
-gabungan (micro) per titik, plus rata-rata tertimbang.
-
-Config (env, opsional):
-  FC_MIN_ORIGIN  = ceremony minimum untuk origin pertama (default 50)
-  FC_STEP        = lebar jendela uji per langkah (default 10)
-  FC_EXCLUDE_LAST= jumlah ceremony terakhir yang dikeluarkan dari uji (default 1,
-                   karena pemenangnya belum resmi diumumkan)
-
-Output: reports/07_forward_chain.txt, reports/fc_points.csv (per titik)
-"""
 import csv
 import math
 import os

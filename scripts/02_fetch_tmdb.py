@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""Tahap 2 - Ambil metadata film dari TMDB memakai IMDb id (FilmId).
-
-Jauh lebih andal daripada title search: setiap baris Best Picture di full_data.csv
-sudah punya IMDb id, jadi kita pakai endpoint /find/{imdb_id} untuk dapat tmdb_id,
-lalu /movie/{tmdb_id} untuk fitur lengkap. Simpan skor_match + flag gagal
-supaya tahap 3 (validasi manual) fokus ke baris yang perlu dicek.
-
-Input : data/raw/full_data.csv          (Kaggle, tab-separated)
-        TMDB_API_KEY                    (di .env atau environment)
-Output: data/data_meta.csv              (ceremony, film, imdb_id, tmdb_id, skor_match,
-                                          fitur..., flag_gagal)
-        reports/02_tmdb_report.txt
-
-Dipakai endpoint v3, api_key sebagai query param. Jeda antar request supaya
-tidak kena rate limit. Aman di-resume: film yang sudah ada di output dilewati.
-"""
 import csv
 import io
 import os

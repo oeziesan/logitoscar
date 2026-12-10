@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""Tahap 7 - Evaluasi choice model.
-
-Split per waktu (bukan random): train tahun <= CUTOFF, test tahun > CUTOFF.
-Evaluasi ulang train conditional logit pada subset train lewat R (scripts/05_train.R
-dipanggil dengan flag subset), lalu skor test pakai koefisien itu. Kalau R tidak
-tersedia, pakai coef.csv penuh (mode --no-refit) dengan catatan keterbatasan.
-
-Metrik:
-  1. % ceremony test di mana pemenang asli = top-1 (prob tertinggi)
-  2. % ceremony test di mana pemenang ada di top-3
-  3. rata-rata probabilitas & rank pemenang
-Baseline:
-  - budget_m terbesar dalam grup
-  - vote_cnt_log terbesar (proxy popularitas luas)
-Catatan: "nominasi terbanyak" dikecualikan (leakage informasi hasil).
-
-Ceremony terakhir (nominasi belum diumumkan) dikeluarkan dari test.
-"""
 import csv
 import json
 import math

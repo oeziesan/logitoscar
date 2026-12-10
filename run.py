@@ -1,9 +1,3 @@
-#!/usr/bin/env python3
-"""Entry point interaktif - tinggal Run di VSCode, tanpa argumen.
-
-Jalan tanpa argumen -> menu. Tetap bisa dipakai dengan argumen (passthrough ke cli):
-  python run.py replay 65
-"""
 import os
 import sys
 

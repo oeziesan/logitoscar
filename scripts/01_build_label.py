@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Tahap 1 - Rapihin label Best Picture dan validasi prasyarat conditional logit.
-
-Input : data/raw/the_oscar_award.csv  (dari Kaggle, unduh manual)
-Output: data/data_label.csv           (ceremony, film, year_film, winner)
-        reports/01_label_report.txt   (log validasi)
-
-Prasyarat wajib conditional logit: setiap grup (ceremony) punya TEPAT satu winner.
-Skrip gagal (exit 1) kalau prasyarat tidak terpenuhi.
-"""
 import csv
 import os
 import sys

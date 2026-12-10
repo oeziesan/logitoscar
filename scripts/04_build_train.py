@@ -1,27 +1,4 @@
 #!/usr/bin/env python3
-"""Tahap 4 - Rakit data train conditional logit.
-
-Gabung label (data_label.csv) + metadata (data_meta.csv), turunkan fitur, dan
-standarisasi DALAM GRUP (per ceremony) supaya bias erosi nilai uang/vote_count
-antar dekade tidak ikut 'dibaca' model. Conditional logit memang membandingkan
-antar nomine dalam satu strata, jadi z-score per grup adalah skala yang paling
-konsisten.
-
-Aturan:
-- Fitur numerik mentah: budget, revenue, runtime, vote_average, popularity.
-  budget/revenue = 0 diperlakukan sebagai MISSING (bukan nilai asli), diimputasi
-  dengan median grup.
-- Turunan: budget_m (juta), revenue_m, ROI = revenue/budget (hanya bila budget>0),
-  log1p(vote_count) untuk meredam rentang, is_english, jumlah_genre.
-- vote_count dipakai dalam bentuk log, karena rentangnya ~50 -> 9000 antar era.
-- Setelah semua mentah, tiap fitur numerik di-z-score dalam grup (ceremony).
-  Fitur yang konstan dalam grup diberi 0 (tidak informatif untuk comparison).
-- is_english, genre one-hot: sudah binary, tetap dipakai sebagai indikator
-  dalam grup (dipakai sebagai deviasi dari rata-rata grup juga).
-- Kolom strata = ceremony.
-
-Output: data/data_train.csv, data/scaler_info.txt (dokumentasi skala/aturnya).
-"""
 import csv
 import math
 import os

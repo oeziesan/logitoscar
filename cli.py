@@ -1,22 +1,3 @@
-#!/usr/bin/env python3
-"""CLI untuk menguji model dari terminal (tanpa web app).
-
-Perintah:
-  python cli.py health                 cek model & data & key TMDB
-  python cli.py list                   daftar 98 ceremony + pemenang
-  python cli.py replay <ceremony>      peluang semua nomine ceremony lampau
-  python cli.py predict "A (2023)" "B (2023)" ...
-                                       prediksi grup baru via TMDB live
-  python cli.py predict "tt15398776:Oppenheimer (2023)" ...
-                                       opsional: pakai IMDb id untuk match akurat
-
-Contoh:
-  python cli.py replay 82
-  python cli.py replay 96
-  python cli.py predict "Oppenheimer (2023)" "Barbie (2023)" "Poor Things (2023)"
-
-Butuh TMDB_API_KEY di .env hanya untuk perintah `predict`.
-"""
 import os
 import re
 import sys
