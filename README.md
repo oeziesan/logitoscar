@@ -104,9 +104,9 @@ forward chain. LOCO is the one used for the headline numbers.
 
 ## Setup
 
-The project needs Python 3.10 or newer and R with the `survival` package. The web app's
-replay mode works with no API key, since the data ships in the repo. Only the live TMDB
-prediction path needs one.
+Running the project needs Python 3.10 or newer. Nothing else. Replay works with no API
+key and no internet, since the coefficients and data ship in the repo. Only ranking a
+release year needs a TMDB key, because it reads TMDB live.
 
 Get the repository first:
 
@@ -115,69 +115,78 @@ git clone https://github.com/oeziesan/logitoscar.git
 cd logitoscar
 ```
 
-### Python and R, by system
+### Install, by system
+
+Every block ends with the same three steps: make a virtual environment, activate it,
+install the requirements. Only the system package line changes.
 
 **Windows (PowerShell, using winget)**
 
 ```powershell
 winget install Python.Python.3.12
-winget install RProject.R
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
 ```
 
-If `Activate.ps1` is blocked by the execution policy, run
-`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.
+If `Activate.ps1` is blocked by the execution policy, run this once and try again:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
 
 **Ubuntu / Debian**
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip r-base
+sudo apt install -y python3 python3-venv python3-pip git
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
 ```
 
 **Fedora**
 
 ```bash
-sudo dnf install -y python3 python3-pip R
+sudo dnf install -y python3 python3-pip python3-virtualenv git
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
 ```
 
 **Arch Linux and its derivatives**
 
 ```bash
-sudo pacman -S --needed python python-pip r
+sudo pacman -S --needed python python-pip git
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
 ```
-
-On Arch, `survival` usually ships with the `r` package, so the last line may report it is
-already installed. That is fine.
 
 **macOS**
 
 ```bash
-brew install python r
+brew install python git
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
 ```
 
-`brew` here is Homebrew. Install it from [brew.sh](https://brew.sh) if you do not have it.
+`brew` here is Homebrew. Install it from [brew.sh](https://brew.sh) if you do not have
+it. Do not use Apple's `/usr/bin/python3`, it is too old.
 
-### API key for live prediction
+### Check it is ready
+
+```bash
+python cli.py health
+```
+
+You want the line `== status: SIAP ==` and `TMDB key: OK`, or `TMDB key: no` if you skip
+the key. If it reports missing files, the clone is incomplete, so clone again.
+
+### API key for ranking a year
+
+Replay needs no key. Ranking a year does:
 
 ```bash
 cp .env.example .env
@@ -185,7 +194,7 @@ cp .env.example .env
 ```
 
 A free key comes from [themoviedb.org settings](https://www.themoviedb.org/settings/api).
-Replay needs no key at all. Ranking a year does, since it reads TMDB live.
+Without it the app still runs, and only that one section reports it needs a key.
 
 ### Run
 
@@ -195,6 +204,46 @@ Replay needs no key at all. Ranking a year does, since it reads TMDB live.
 
 That starts the server on `http://localhost:8000`. On Windows, use
 `python -m uvicorn app.main:app --port 8000` instead, or run `run.py` from an editor.
+Press `Ctrl + C` in that terminal to stop it.
+
+To open the same page from a phone on the same wifi:
+
+```bash
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Then browse to `http://<your-ip>:8000` from the phone, using `http` and the same network.
+A firewall may block the port. Open it only on a network you trust, since the app has no
+login, then close it afterwards.
+
+---
+
+## Optional: retraining the model
+
+The app reads `coef.csv`, which is already fitted, so you never need R to run anything.
+R is only for fitting the model again from the raw dataset.
+
+That needs two things the repo does not ship:
+
+- `data/raw/full_data.csv` from the Kaggle Oscar dataset, placed by hand
+- R with the `survival` package, which ships with R itself
+
+```bash
+sudo apt install -y r-base          # Ubuntu / Debian, or the equivalent
+Rscript -e "install.packages('survival', repos='https://cloud.r-project.org')"
+```
+
+Then rerun the stages in order:
+
+```bash
+python scripts/01_build_label.py
+python scripts/02_fetch_tmdb.py     # needs TMDB_API_KEY
+python scripts/04_build_train.py
+Rscript scripts/05_train.R
+python scripts/09_loco.py
+```
+
+Each script writes the same output when run again.
 
 ---
 
